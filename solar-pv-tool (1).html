@@ -1,0 +1,3482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SolarIQ — PV Sizing Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --sun: #F59E0B;
+    --sun-light: #FDE68A;
+    --sun-dark: #D97706;
+    --green: #10B981;
+    --green-dark: #059669;
+    --bg: #F8F7F4;
+    --surface: #FFFFFF;
+    --surface-2: #F1F0EC;
+    --border: #E5E3DC;
+    --text: #1A1A18;
+    --text-2: #6B6B60;
+    --text-3: #9C9C90;
+    --blue: #3B82F6;
+    --red: #EF4444;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow: 0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+    --shadow-lg: 0 20px 48px rgba(0,0,0,0.12), 0 8px 16px rgba(0,0,0,0.06);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 140px;
+  }
+
+  /* HEADER */
+  .app-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .app-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--sun) 0%, var(--sun-dark) 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 2px 8px rgba(245,158,11,0.4);
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .logo-text span { color: var(--sun-dark); }
+
+  .header-badge {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-2);
+    background: var(--surface-2);
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+
+  .learn-hub-btn {
+    background: linear-gradient(135deg, #1A1A18 0%, #2D2D2A 100%);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .learn-hub-btn:hover { background: linear-gradient(135deg, #2D2D2A 0%, #3D3D38 100%); transform: translateY(-1px); }
+  .learn-hub-btn:active { transform: scale(0.97); }
+
+  /* LEARN HUB PAGE */
+  .learn-hub-page {
+    position: fixed;
+    inset: 0;
+    background: #F8F7F4;
+    z-index: 500;
+    overflow-y: auto;
+    display: none;
+    flex-direction: column;
+  }
+  .learn-hub-page.open { display: flex; }
+
+  .lh-header {
+    background: linear-gradient(135deg, #1A1A18 0%, #2D2D2A 100%);
+    padding: 0;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+
+  .lh-header-inner {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .lh-header-left { display: flex; align-items: center; gap: 12px; }
+
+  .lh-back-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .lh-back-btn:hover { background: rgba(255,255,255,0.2); }
+
+  .lh-header-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+    color: white;
+    letter-spacing: -0.3px;
+  }
+
+  .lh-header-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 1px;
+  }
+
+  .lh-sun-badge {
+    font-size: 24px;
+    opacity: 0.8;
+  }
+
+  /* HERO BANNER */
+  .lh-hero {
+    background: linear-gradient(135deg, #1A1A18 0%, #2D2D2A 50%, #1A1A18 100%);
+    padding: 40px 20px 36px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .lh-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(245,158,11,0.2) 0%, transparent 70%);
+  }
+  .lh-hero-icon { font-size: 52px; margin-bottom: 12px; display: block; position: relative; }
+  .lh-hero-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    color: white;
+    margin-bottom: 8px;
+    position: relative;
+  }
+  .lh-hero-title span { color: var(--sun); }
+  .lh-hero-desc {
+    font-size: 14px;
+    color: rgba(255,255,255,0.6);
+    max-width: 500px;
+    margin: 0 auto;
+    line-height: 1.6;
+    position: relative;
+  }
+
+  /* TOPIC NAV */
+  .lh-topic-nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px;
+    position: sticky;
+    top: 68px;
+    z-index: 9;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .lh-topic-nav-inner {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .lh-topic-nav-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 12px;
+  }
+
+  .lh-topics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  @media (min-width: 600px) {
+    .lh-topics-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .lh-topic-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .lh-topic-chip:hover {
+    background: linear-gradient(135deg, #FFF8E7 0%, #FFFBF0 100%);
+    border-color: var(--sun);
+  }
+
+  .lh-topic-chip-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--sun-dark);
+    background: #FDE68A;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .lh-topic-chip-text {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  /* CONTENT AREA */
+  .lh-content {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+  }
+
+  /* SECTION BLOCK */
+  .lh-section {
+    margin-bottom: 36px;
+    scroll-margin-top: 160px;
+  }
+
+  .lh-section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .lh-section-num-big {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--sun) 0%, var(--sun-dark) 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    color: white;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(245,158,11,0.3);
+  }
+
+  .lh-section-title-wrap {}
+  .lh-section-icon { font-size: 20px; }
+  .lh-section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.3px;
+    line-height: 1.2;
+  }
+
+  /* CONTENT CARD */
+  .lh-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .lh-card-body { padding: 18px 20px; }
+
+  .lh-card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .lh-card-text {
+    font-size: 14px;
+    color: var(--text-2);
+    line-height: 1.7;
+  }
+
+  .lh-card-text strong { color: var(--text); font-weight: 600; }
+
+  /* PHOTO */
+  .lh-photo {
+    width: 100%;
+    display: block;
+    border-radius: 0;
+    object-fit: cover;
+    max-height: 260px;
+    background: var(--surface-2);
+  }
+
+  .lh-photo-cap {
+    padding: 8px 16px 12px;
+    font-size: 11px;
+    color: var(--text-3);
+    font-style: italic;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    text-align: center;
+  }
+
+  /* DIAGRAM / SVG CONTAINERS */
+  .lh-diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+  }
+
+  .lh-diagram svg { display: block; max-width: 100%; height: auto; }
+
+  .lh-diagram-cap {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-3);
+    margin-top: 10px;
+    font-style: italic;
+  }
+
+  /* FACT PILLS */
+  .lh-fact-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .lh-fact {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    text-align: center;
+  }
+
+  .lh-fact-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--sun-dark);
+    display: block;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .lh-fact-label { font-size: 11px; color: var(--text-3); font-weight: 500; }
+
+  /* BULLET LIST */
+  .lh-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .lh-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--text-2);
+    line-height: 1.5;
+  }
+
+  .lh-list li::before {
+    content: '▸';
+    color: var(--sun);
+    font-size: 11px;
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  .lh-list li strong { color: var(--text); }
+
+  /* TYPE CARDS GRID */
+  .lh-type-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  @media(min-width: 480px) {
+    .lh-type-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .lh-type-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+  }
+
+  .lh-type-card-icon { font-size: 28px; margin-bottom: 8px; }
+  .lh-type-card-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .lh-type-card-desc { font-size: 13px; color: var(--text-2); line-height: 1.5; }
+  .lh-type-card-tag {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 600;
+    background: #FDE68A;
+    color: var(--sun-dark);
+  }
+  .lh-type-card-tag.green { background: #D1FAE5; color: var(--green-dark); }
+  .lh-type-card-tag.blue { background: #DBEAFE; color: #1E40AF; }
+
+  /* HIGHLIGHT BOX */
+  .lh-highlight {
+    background: linear-gradient(135deg, #FFF8E7 0%, #FFFBF0 100%);
+    border: 1px solid var(--sun-light);
+    border-left: 4px solid var(--sun);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: var(--sun-dark);
+    line-height: 1.6;
+  }
+
+  .lh-highlight strong { font-weight: 700; }
+
+  .lh-highlight.green {
+    background: linear-gradient(135deg, #F0FDF9 0%, #ECFDF5 100%);
+    border-color: #A7F3D0;
+    border-left-color: var(--green);
+    color: var(--green-dark);
+  }
+
+  /* STEP FLOW */
+  .lh-steps { display: flex; flex-direction: column; gap: 10px; }
+
+  .lh-step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .lh-step-num {
+    width: 28px;
+    height: 28px;
+    background: var(--text);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .lh-step-content { flex: 1; }
+  .lh-step-title { font-weight: 700; font-size: 14px; color: var(--text); margin-bottom: 3px; }
+  .lh-step-desc { font-size: 13px; color: var(--text-2); line-height: 1.5; }
+
+  /* FORMULA BOX */
+  .lh-formula {
+    background: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+
+  .lh-formula-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--sun);
+    letter-spacing: 0.3px;
+  }
+
+  .lh-formula-desc {
+    font-size: 12px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 6px;
+  }
+
+  /* DIVIDER */
+  .lh-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 28px 0;
+  }
+
+  /* IMAGE SEARCH REPLACEMENT - styled placeholder with real Unsplash photos */
+  .lh-img-wrap {
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+
+  .lh-img-wrap img {
+    width: 100%;
+    display: block;
+    max-height: 280px;
+    object-fit: cover;
+  }
+
+  .lh-img-cap {
+    padding: 8px 14px 10px;
+    font-size: 11px;
+    color: var(--text-3);
+    font-style: italic;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    text-align: center;
+  }
+
+  /* MAIN LAYOUT */
+  .main {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 20px 16px;
+  }
+
+  /* SECTION CARDS */
+  .section-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 22px 20px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s ease;
+  }
+
+  .section-card.active-section {
+    border-color: var(--sun);
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.12), var(--shadow-sm);
+  }
+
+  .section-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .section-num {
+    width: 24px;
+    height: 24px;
+    background: var(--sun);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  /* SYSTEM TYPE CARDS */
+  .system-type-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .system-card {
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .system-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .system-card.hybrid::before {
+    background: linear-gradient(135deg, rgba(245,158,11,0.08) 0%, rgba(245,158,11,0.04) 100%);
+  }
+
+  .system-card.offgrid::before {
+    background: linear-gradient(135deg, rgba(16,185,129,0.08) 0%, rgba(16,185,129,0.04) 100%);
+  }
+
+  .system-card.selected::before { opacity: 1; }
+
+  .system-card.hybrid.selected {
+    border-color: var(--sun);
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.15);
+  }
+
+  .system-card.offgrid.selected {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(16,185,129,0.15);
+  }
+
+  .system-card:hover:not(.selected) {
+    border-color: var(--text-3);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+  }
+
+  .system-card-icon {
+    font-size: 36px;
+    margin-bottom: 10px;
+    display: block;
+    line-height: 1;
+  }
+
+  .system-card-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .system-card-desc {
+    font-size: 11px;
+    color: var(--text-2);
+    line-height: 1.4;
+  }
+
+  .system-card-check {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .hybrid.selected .system-card-check {
+    opacity: 1;
+    background: var(--sun);
+    color: white;
+  }
+
+  .offgrid.selected .system-card-check {
+    opacity: 1;
+    background: var(--green);
+    color: white;
+  }
+
+  /* FORM INPUTS */
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  .form-group:last-child { margin-bottom: 0; }
+
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+    margin-bottom: 7px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 13px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--surface);
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .form-input:focus {
+    border-color: var(--sun);
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.12);
+  }
+
+  .form-input::placeholder { color: var(--text-3); }
+
+  .input-with-unit {
+    position: relative;
+  }
+
+  .input-unit {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-3);
+    pointer-events: none;
+  }
+
+  .input-with-unit .form-input { padding-right: 52px; }
+
+  /* CONSUMPTION HIGHLIGHT */
+  .consumption-highlight {
+    background: linear-gradient(135deg, #FFF8E7 0%, #FFFBF0 100%);
+    border: 1.5px solid var(--sun-light);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .consumption-highlight-icon { font-size: 20px; }
+  .consumption-highlight-text { font-size: 12px; color: var(--sun-dark); line-height: 1.5; }
+  .consumption-highlight-text strong { font-weight: 600; }
+
+  /* APPLIANCE GRID */
+  .appliance-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .appliance-btn {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 8px 12px;
+    cursor: pointer;
+    background: var(--surface);
+    transition: all 0.15s ease;
+    text-align: center;
+    position: relative;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  .appliance-btn.has-count {
+    border-color: var(--sun);
+    background: linear-gradient(135deg, #FFFDF5 0%, #FFFBEE 100%);
+  }
+
+  .appliance-btn:active {
+    transform: scale(0.96);
+  }
+
+  .appliance-icon {
+    font-size: 28px;
+    display: block;
+    margin-bottom: 5px;
+    line-height: 1;
+  }
+
+  .appliance-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-2);
+    display: block;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .appliance-watt {
+    font-size: 10px;
+    color: var(--text-3);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .appliance-counter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    background: var(--surface-2);
+    border-radius: 20px;
+    overflow: hidden;
+    height: 26px;
+  }
+
+  .counter-btn {
+    width: 26px;
+    height: 26px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.1s;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    line-height: 1;
+  }
+
+  .counter-btn:active { background: var(--border); }
+  .counter-btn.minus { color: var(--red); }
+  .counter-btn.plus { color: var(--green); }
+
+  .counter-num {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    min-width: 20px;
+    text-align: center;
+    font-family: 'Syne', sans-serif;
+  }
+
+  .appliance-btn.has-count .appliance-counter {
+    background: var(--sun-light);
+  }
+
+  .appliance-btn.has-count .counter-num { color: var(--sun-dark); }
+
+  /* CONTEXT BADGE */
+  .context-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+  }
+
+  .context-badge.hybrid-badge {
+    background: #FFF3CC;
+    color: var(--sun-dark);
+    border: 1px solid var(--sun-light);
+  }
+
+  .context-badge.offgrid-badge {
+    background: #D1FAE5;
+    color: var(--green-dark);
+    border: 1px solid #A7F3D0;
+  }
+
+  /* BACKUP SLIDER */
+  .backup-display {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .backup-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .backup-value span {
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--text-2);
+    margin-left: 4px;
+  }
+
+  .backup-stepper {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--surface-2);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .step-btn {
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.1s;
+  }
+
+  .step-btn:active { background: var(--border); }
+
+  .backup-range {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    background: var(--surface-2);
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .backup-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--sun);
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(245,158,11,0.4);
+    border: 2px solid white;
+  }
+
+  .backup-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding: 0 2px;
+  }
+
+  .backup-tick {
+    font-size: 10px;
+    color: var(--text-3);
+    font-weight: 500;
+  }
+
+  /* SOLAR CONDITION */
+  .solar-slider-wrap {
+    padding: 4px 0;
+  }
+
+  .solar-range {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 8px;
+    background: linear-gradient(to right, #FDE68A, var(--sun), var(--sun-dark));
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .solar-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: white;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    border: 2px solid var(--sun);
+  }
+
+  .solar-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+
+  .solar-label {
+    font-size: 11px;
+    color: var(--text-3);
+    font-weight: 500;
+  }
+
+  .solar-value-display {
+    text-align: center;
+    margin-bottom: 12px;
+  }
+
+  .solar-value-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--sun-dark);
+  }
+
+  .solar-value-unit {
+    font-size: 12px;
+    color: var(--text-2);
+    margin-left: 4px;
+  }
+
+  /* PANEL BUTTONS */
+  .panel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .panel-btn {
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px 10px;
+    cursor: pointer;
+    background: var(--surface);
+    transition: all 0.15s;
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .panel-btn.selected {
+    border-color: var(--sun);
+    background: linear-gradient(135deg, #FFF8E7 0%, #FFFBF0 100%);
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.12);
+  }
+
+  .panel-watt {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    display: block;
+  }
+
+  .panel-btn.selected .panel-watt { color: var(--sun-dark); }
+
+  .panel-label {
+    font-size: 11px;
+    color: var(--text-2);
+    display: block;
+    margin-top: 3px;
+  }
+
+  .panel-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--sun);
+    color: white;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 8px auto 0;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .panel-btn.selected .panel-check { opacity: 1; }
+
+  /* LIVE SUMMARY */
+  .live-summary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 14px;
+  }
+
+  .summary-header {
+    background: linear-gradient(135deg, var(--text) 0%, #2D2D2A 100%);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .summary-header-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .summary-live-dot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.6);
+  }
+
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.8); }
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .summary-metric {
+    padding: 16px 14px;
+    border-right: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .summary-metric:last-child { border-right: none; }
+
+  .summary-metric-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .summary-metric-val.highlight { color: var(--sun-dark); }
+
+  .summary-metric-label {
+    font-size: 10px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 600;
+  }
+
+  .summary-details {
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .detail-label {
+    font-size: 11px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 600;
+  }
+
+  .detail-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .detail-value.green { color: var(--green-dark); }
+
+  /* CTA STICKY */
+  .sticky-cta {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+    z-index: 200;
+    box-shadow: 0 -8px 24px rgba(0,0,0,0.08);
+  }
+
+  .cta-inner {
+    max-width: 600px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .cta-summary-pill {
+    flex: 1;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+
+  .cta-pill-pv {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .cta-pill-pv span {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-2);
+    margin-left: 2px;
+  }
+
+  .cta-pill-label {
+    font-size: 10px;
+    color: var(--text-3);
+    margin-top: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .btn-generate {
+    background: linear-gradient(135deg, var(--sun) 0%, var(--sun-dark) 100%);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 14px 22px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(245,158,11,0.4);
+    transition: all 0.15s;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-generate:active {
+    transform: scale(0.97);
+    box-shadow: 0 2px 8px rgba(245,158,11,0.3);
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 300;
+    display: flex;
+    align-items: flex-end;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.visible {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal-sheet {
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .modal-overlay.visible .modal-sheet {
+    transform: translateY(0);
+  }
+
+  .modal-handle {
+    width: 40px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 14px auto 0;
+  }
+
+  .modal-header {
+    padding: 16px 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-2);
+    transition: background 0.1s;
+  }
+
+  .modal-close:active { background: var(--border); }
+
+  /* REPORT PREVIEW */
+  .report-preview {
+    margin: 16px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: white;
+  }
+
+  .report-top-bar {
+    background: linear-gradient(135deg, #1A1A18 0%, #2D2D2A 100%);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .report-top-bar::after {
+    content: '☀';
+    position: absolute;
+    right: -10px;
+    top: -10px;
+    font-size: 80px;
+    opacity: 0.06;
+  }
+
+  .report-company {
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.5);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+
+  .report-headline {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: white;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+
+  .report-meta-row {
+    display: flex;
+    gap: 16px;
+  }
+
+  .report-meta-item {
+    font-size: 11px;
+    color: rgba(255,255,255,0.6);
+  }
+
+  .report-meta-item strong {
+    color: var(--sun);
+    font-weight: 600;
+  }
+
+  .report-body {
+    padding: 18px 20px;
+  }
+
+  .report-section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .report-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .report-kpi {
+    text-align: center;
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 12px 8px;
+  }
+
+  .report-kpi-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--sun-dark);
+    display: block;
+  }
+
+  .report-kpi-label {
+    font-size: 9px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-top: 2px;
+    display: block;
+  }
+
+  .report-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 16px;
+    font-size: 12px;
+  }
+
+  .report-table tr {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .report-table tr:last-child { border-bottom: none; }
+
+  .report-table td {
+    padding: 8px 0;
+    vertical-align: top;
+    line-height: 1.4;
+  }
+
+  .report-table td:first-child {
+    color: var(--text-2);
+    width: 45%;
+    font-weight: 500;
+  }
+
+  .report-table td:last-child {
+    color: var(--text);
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .report-disclaimer {
+    background: #FFF8E7;
+    border: 1px solid var(--sun-light);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 10px;
+    color: var(--sun-dark);
+    line-height: 1.5;
+    margin-top: 12px;
+  }
+
+  .modal-actions {
+    padding: 16px 20px 24px;
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn-download {
+    flex: 1;
+    background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 15px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(16,185,129,0.35);
+    transition: all 0.15s;
+  }
+
+  .btn-download:active { transform: scale(0.97); }
+
+  .btn-close-modal {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 15px 20px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .btn-close-modal:active { background: var(--border); }
+
+  /* HIDDEN */
+  .hidden { display: none !important; }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 16px 0;
+  }
+
+  /* INFO TIP */
+  .info-tip {
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--text-2);
+    line-height: 1.5;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin-top: 12px;
+  }
+
+  .info-tip-icon { flex-shrink: 0; font-size: 14px; }
+
+  /* ANIMATIONS */
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-card { animation: fadeSlideIn 0.3s ease both; }
+
+  /* SYSTEM TYPE INDICATOR */
+  .system-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-left: 8px;
+  }
+
+  .system-indicator.hybrid {
+    background: #FFF3CC;
+    color: var(--sun-dark);
+  }
+
+  .system-indicator.offgrid {
+    background: #D1FAE5;
+    color: var(--green-dark);
+  }
+
+  /* SCROLL HINT */
+  .scroll-hint {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-3);
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  @media (min-width: 600px) {
+    .appliance-grid { grid-template-columns: repeat(3, 1fr); }
+    .modal-overlay { align-items: center; }
+    .modal-sheet {
+      border-radius: 20px;
+      max-width: 560px;
+      margin: 0 auto;
+      max-height: 85vh;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="app-logo">
+    <div class="logo-icon">☀️</div>
+    <span class="logo-text">Solar<span>IQ</span></span>
+  </div>
+  <button class="learn-hub-btn" onclick="openLearnHub()">📚 Learn Hub</button>
+</header>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- SECTION 1: SYSTEM TYPE -->
+  <div class="section-card" id="sec-type">
+    <div class="section-label">
+      <div class="section-num">1</div>
+      <span class="section-title">System Type</span>
+    </div>
+    <div class="system-type-grid">
+      <div class="system-card hybrid" id="card-hybrid" onclick="selectSystem('hybrid')">
+        <div class="system-card-check">✓</div>
+        <span class="system-card-icon">⚡</span>
+        <div class="system-card-name">Hybrid</div>
+        <div class="system-card-desc">Grid-tied with battery backup</div>
+      </div>
+      <div class="system-card offgrid" id="card-offgrid" onclick="selectSystem('offgrid')">
+        <div class="system-card-check">✓</div>
+        <span class="system-card-icon">🏝️</span>
+        <div class="system-card-name">Off-Grid</div>
+        <div class="system-card-desc">Fully independent system</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: CUSTOMER INFO -->
+  <div class="section-card" id="sec-customer">
+    <div class="section-label">
+      <div class="section-num">2</div>
+      <span class="section-title">Customer Info</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Customer Name</label>
+      <input type="text" class="form-input" id="customer-name" placeholder="e.g. Priya Jayawardena" oninput="updateSummary()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Location (City)</label>
+      <input type="text" class="form-input" id="customer-location" placeholder="e.g. Colombo, Kandy, Galle..." oninput="updateSummary()">
+    </div>
+  </div>
+
+  <!-- SECTION 3: MONTHLY CONSUMPTION (HYBRID ONLY) -->
+  <div class="section-card" id="sec-consumption">
+    <div class="section-label">
+      <div class="section-num">3</div>
+      <span class="section-title">Monthly Consumption</span>
+      <span class="system-indicator hybrid">Hybrid</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Monthly Bill Units</label>
+      <div class="input-with-unit">
+        <input type="number" class="form-input" id="monthly-kwh" placeholder="250" min="0" max="9999" oninput="updateSummary()">
+        <span class="input-unit">kWh</span>
+      </div>
+    </div>
+    <div class="consumption-highlight" id="consumption-hint">
+      <span class="consumption-highlight-icon">💡</span>
+      <span class="consumption-highlight-text">Enter the <strong>monthly units</strong> from the CEB/LECO bill. PV system size will be auto-calculated.</span>
+    </div>
+  </div>
+
+  <!-- SECTION 4: APPLIANCE SELECTION -->
+  <div class="section-card" id="sec-appliances">
+    <div class="section-label">
+      <div class="section-num">4</div>
+      <span class="section-title">Appliance Selection</span>
+    </div>
+    <div id="appliance-context-badge"></div>
+    <div class="appliance-grid" id="appliance-grid"></div>
+    <div class="info-tip" id="appliance-tip">
+      <span class="info-tip-icon">ℹ️</span>
+      <span id="appliance-tip-text">Select appliances that need backup power during outages.</span>
+    </div>
+  </div>
+
+  <!-- SECTION 5: BACKUP SETTINGS -->
+  <div class="section-card" id="sec-backup">
+    <div class="section-label">
+      <div class="section-num">5</div>
+      <span class="section-title" id="backup-title">Backup Settings</span>
+    </div>
+    <div class="backup-display">
+      <div>
+        <div class="backup-value" id="backup-val-display">4 <span>hrs</span></div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:4px;" id="backup-context-text">Duration of backup power</div>
+      </div>
+      <div class="backup-stepper">
+        <button class="step-btn" onclick="adjustBackup(-1)">−</button>
+        <div style="width:1px;background:var(--border);height:44px;"></div>
+        <button class="step-btn" onclick="adjustBackup(1)">+</button>
+      </div>
+    </div>
+    <input type="range" class="backup-range" id="backup-slider" min="1" max="10" value="4" oninput="syncBackupSlider(this.value)">
+    <div class="backup-ticks">
+      <span class="backup-tick">1h</span>
+      <span class="backup-tick">3h</span>
+      <span class="backup-tick">5h</span>
+      <span class="backup-tick">7h</span>
+      <span class="backup-tick">10h</span>
+    </div>
+  </div>
+
+  <!-- SECTION 6: SOLAR CONDITION -->
+  <div class="section-card" id="sec-solar">
+    <div class="section-label">
+      <div class="section-num">6</div>
+      <span class="section-title">Solar Condition</span>
+    </div>
+    <div class="solar-value-display">
+      <span class="solar-value-num" id="solar-factor-display">110</span>
+      <span class="solar-value-unit">kWh/kW per month</span>
+    </div>
+    <div class="solar-slider-wrap">
+      <input type="range" class="solar-range" id="solar-slider" min="100" max="120" value="110" oninput="updateSolarFactor(this.value)">
+      <div class="solar-labels">
+        <span class="solar-label">🌥️ 100 — Cloudy</span>
+        <span class="solar-label">☀️ 120 — Peak Sun</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7: PANEL SELECTION -->
+  <div class="section-card" id="sec-panels">
+    <div class="section-label">
+      <div class="section-num">7</div>
+      <span class="section-title">Panel Selection</span>
+    </div>
+    <div class="panel-grid">
+      <div class="panel-btn" id="panel-400" onclick="selectPanel(400)">
+        <span class="panel-watt">400W</span>
+        <span class="panel-label">Standard</span>
+        <div class="panel-check">✓</div>
+      </div>
+      <div class="panel-btn selected" id="panel-550" onclick="selectPanel(550)">
+        <span class="panel-watt">550W</span>
+        <span class="panel-label">Popular</span>
+        <div class="panel-check">✓</div>
+      </div>
+      <div class="panel-btn" id="panel-590" onclick="selectPanel(590)">
+        <span class="panel-watt">590W</span>
+        <span class="panel-label">High Watt</span>
+        <div class="panel-check">✓</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 8: LIVE SUMMARY -->
+  <div class="live-summary" id="sec-summary">
+    <div class="summary-header">
+      <span class="summary-header-title">Live System Summary</span>
+      <div class="summary-live-dot">
+        <div class="live-dot"></div>
+        Live
+      </div>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-metric">
+        <div class="summary-metric-val" id="sum-load">—</div>
+        <div class="summary-metric-label">Total Load</div>
+      </div>
+      <div class="summary-metric">
+        <div class="summary-metric-val" id="sum-monthly">—</div>
+        <div class="summary-metric-label">Monthly kWh</div>
+      </div>
+      <div class="summary-metric">
+        <div class="summary-metric-val highlight" id="sum-pv">—</div>
+        <div class="summary-metric-label">PV Size</div>
+      </div>
+    </div>
+    <div class="summary-details">
+      <div class="detail-item">
+        <span class="detail-label">Inverter</span>
+        <span class="detail-value" id="sum-inverter">—</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Battery</span>
+        <span class="detail-value" id="sum-battery">—</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Panel Count</span>
+        <span class="detail-value" id="sum-panels">—</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Roof Area</span>
+        <span class="detail-value" id="sum-roof">—</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Monthly Gen</span>
+        <span class="detail-value green" id="sum-monthly-gen">—</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Annual Gen</span>
+        <span class="detail-value green" id="sum-annual-gen">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll-hint">Scroll up to review inputs &nbsp;·&nbsp; Tap Generate Report when ready ↓</div>
+
+</main>
+
+<!-- STICKY CTA -->
+<div class="sticky-cta">
+  <div class="cta-inner">
+    <div class="cta-summary-pill">
+      <div class="cta-pill-pv"><span id="cta-pv-val">—</span> <span>kWp PV</span></div>
+      <div class="cta-pill-label" id="cta-system-label">Select system type</div>
+    </div>
+    <button class="btn-generate" onclick="openReport()">
+      📄 Generate Report
+    </button>
+  </div>
+</div>
+
+<!-- REPORT MODAL -->
+<div class="modal-overlay" id="report-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title">System Proposal</span>
+      <button class="modal-close" onclick="closeReport()">✕</button>
+    </div>
+
+    <div class="report-preview" id="report-content">
+      <!-- Filled by JS -->
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-download" onclick="downloadPDF()">⬇ Download PDF</button>
+      <button class="btn-close-modal" onclick="closeReport()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEARN HUB PAGE -->
+<div class="learn-hub-page" id="learn-hub-page">
+
+  <!-- LH HEADER -->
+  <div class="lh-header">
+    <div class="lh-header-inner">
+      <div class="lh-header-left">
+        <button class="lh-back-btn" onclick="closeLearnHub()">←</button>
+        <div>
+          <div class="lh-header-title">☀ Solar Learn Hub</div>
+          <div class="lh-header-sub">Quick guide for solar sales engineers</div>
+        </div>
+      </div>
+      <span class="lh-sun-badge">📚</span>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <div class="lh-hero">
+    <span class="lh-hero-icon">⚡</span>
+    <div class="lh-hero-title">Everything Solar PV,<br><span>Fast & Simple</span></div>
+    <div class="lh-hero-desc">A quick-read guide covering all the essentials of solar PV systems — from how panels work to economic returns. No deep dives, just the key ideas.</div>
+  </div>
+
+  <!-- TOPIC NAV -->
+  <div class="lh-topic-nav">
+    <div class="lh-topic-nav-inner">
+      <div class="lh-topic-nav-title">📋 Jump to a Topic</div>
+      <div class="lh-topics-grid">
+        <a class="lh-topic-chip" href="#lh-sec-1"><span class="lh-topic-chip-num">1</span><span class="lh-topic-chip-text">Solar Energy Basics</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-2"><span class="lh-topic-chip-num">2</span><span class="lh-topic-chip-text">How Solar Panels Work</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-3"><span class="lh-topic-chip-num">3</span><span class="lh-topic-chip-text">Panel Types & Layers</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-4"><span class="lh-topic-chip-num">4</span><span class="lh-topic-chip-text">Solar Inverters</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-5"><span class="lh-topic-chip-num">5</span><span class="lh-topic-chip-text">Charge Controllers</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-6"><span class="lh-topic-chip-num">6</span><span class="lh-topic-chip-text">System Types</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-7"><span class="lh-topic-chip-num">7</span><span class="lh-topic-chip-text">Surge Protection</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-8"><span class="lh-topic-chip-num">8</span><span class="lh-topic-chip-text">Combiner Box</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-9"><span class="lh-topic-chip-num">9</span><span class="lh-topic-chip-text">Wiring — Series vs Parallel</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-10"><span class="lh-topic-chip-num">10</span><span class="lh-topic-chip-text">Complete System Diagram</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-11"><span class="lh-topic-chip-num">11</span><span class="lh-topic-chip-text">Battery Bank</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-12"><span class="lh-topic-chip-num">12</span><span class="lh-topic-chip-text">ATS & Retrofit Hybrid</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-13"><span class="lh-topic-chip-num">13</span><span class="lh-topic-chip-text">System Sizing</span></a>
+        <a class="lh-topic-chip" href="#lh-sec-14"><span class="lh-topic-chip-num">14</span><span class="lh-topic-chip-text">Economics & ROI</span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="lh-content">
+
+    <!-- ─── SECTION 1: SOLAR ENERGY BASICS ─── -->
+    <div class="lh-section" id="lh-sec-1">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">1</div>
+        <div>
+          <div class="lh-section-title">☀️ Solar Energy Basics</div>
+        </div>
+      </div>
+
+      <div class="lh-img-wrap">
+        <img src="https://images.unsplash.com/photo-1509391366360-2e959784a276?w=800&q=80" alt="Solar panels on rooftop">
+        <div class="lh-img-cap">Solar panels generating clean electricity from sunlight</div>
+      </div>
+
+      <div class="lh-card">
+        <div class="lh-card-body">
+          <div class="lh-card-text">Solar energy is one of the <strong>fastest-growing renewable energy sources</strong> in the world. By installing solar systems, households and businesses can generate their own electricity — reducing bills, reducing grid dependency, and producing zero carbon emissions.</div>
+        </div>
+      </div>
+
+      <div class="lh-fact-row">
+        <div class="lh-fact">
+          <span class="lh-fact-val">25yr</span>
+          <span class="lh-fact-label">Panel Lifespan</span>
+        </div>
+        <div class="lh-fact">
+          <span class="lh-fact-val">0 CO₂</span>
+          <span class="lh-fact-label">Carbon Emissions</span>
+        </div>
+      </div>
+
+      <div class="lh-highlight">
+        <strong>PV (Photovoltaic)</strong> cells are electronic devices that convert sunlight directly into electricity. Multiple cells → module → panel → array.
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 2: HOW SOLAR PANELS WORK ─── -->
+    <div class="lh-section" id="lh-sec-2">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">2</div>
+        <div><div class="lh-section-title">⚡ How Solar Panels Work</div></div>
+      </div>
+
+      <div class="lh-diagram">
+        <svg viewBox="0 0 680 280" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px">
+          <defs>
+            <linearGradient id="sunGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#FDE68A"/>
+              <stop offset="100%" style="stop-color:#F59E0B"/>
+            </linearGradient>
+            <linearGradient id="nGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#BFDBFE"/>
+              <stop offset="100%" style="stop-color:#3B82F6"/>
+            </linearGradient>
+            <linearGradient id="pGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#FEF3C7"/>
+              <stop offset="100%" style="stop-color:#F59E0B"/>
+            </linearGradient>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#1A1A18"/>
+            </marker>
+          </defs>
+          <!-- Sun -->
+          <circle cx="80" cy="60" r="34" fill="url(#sunGrad)" opacity="0.9"/>
+          <text x="80" y="65" font-size="24" text-anchor="middle">☀️</text>
+          <!-- Rays -->
+          <line x1="120" y1="60" x2="170" y2="90" stroke="#F59E0B" stroke-width="2" stroke-dasharray="4,3" opacity="0.7"/>
+          <line x1="120" y1="60" x2="170" y2="130" stroke="#F59E0B" stroke-width="2" stroke-dasharray="4,3" opacity="0.7"/>
+          <line x1="120" y1="60" x2="170" y2="170" stroke="#F59E0B" stroke-width="2" stroke-dasharray="4,3" opacity="0.7"/>
+          <!-- N-layer -->
+          <rect x="170" y="70" width="180" height="60" rx="4" fill="url(#nGrad)" opacity="0.85"/>
+          <text x="260" y="96" font-family="'DM Sans',sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="white">N-Type Silicon</text>
+          <text x="260" y="114" font-family="'DM Sans',sans-serif" font-size="11" text-anchor="middle" fill="rgba(255,255,255,0.8)">(Extra electrons)</text>
+          <!-- P-N Junction line -->
+          <line x1="170" y1="130" x2="350" y2="130" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="6,3"/>
+          <text x="360" y="134" font-family="'DM Sans',sans-serif" font-size="11" fill="#EF4444" font-weight="700">P–N Junction</text>
+          <!-- P-layer -->
+          <rect x="170" y="130" width="180" height="60" rx="4" fill="url(#pGrad)" opacity="0.85"/>
+          <text x="260" y="156" font-family="'DM Sans',sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="white">P-Type Silicon</text>
+          <text x="260" y="174" font-family="'DM Sans',sans-serif" font-size="11" text-anchor="middle" fill="rgba(255,255,255,0.8)">(Fewer electrons)</text>
+          <!-- Electric field arrow -->
+          <text x="358" y="108" font-family="'DM Sans',sans-serif" font-size="11" fill="#6B6B60">Electric</text>
+          <text x="358" y="122" font-family="'DM Sans',sans-serif" font-size="11" fill="#6B6B60">Field ↕</text>
+          <!-- Electron flow -->
+          <path d="M 350 100 Q 460 100 500 160" stroke="#1A1A18" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+          <text x="460" y="90" font-family="'DM Sans',sans-serif" font-size="11" fill="#1A1A18">Electrons flow</text>
+          <!-- Output -->
+          <rect x="490" y="140" width="100" height="50" rx="6" fill="#1A1A18"/>
+          <text x="540" y="162" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="white">DC</text>
+          <text x="540" y="178" font-family="'DM Sans',sans-serif" font-size="11" text-anchor="middle" fill="#F59E0B">Electricity</text>
+          <!-- Labels -->
+          <text x="260" y="220" font-family="'DM Sans',sans-serif" font-size="12" text-anchor="middle" fill="#6B6B60">Silicon Solar Cell</text>
+          <text x="260" y="240" font-family="'DM Sans',sans-serif" font-size="11" text-anchor="middle" fill="#9C9C90">Photons excite electrons → current flows → DC power</text>
+        </svg>
+        <div class="lh-diagram-cap">How a silicon solar cell generates electricity through the photovoltaic effect</div>
+      </div>
+
+      <div class="lh-card">
+        <div class="lh-card-body">
+          <ul class="lh-list">
+            <li>~95% of solar cells are made from <strong>silicon</strong></li>
+            <li>Two silicon layers: <strong>N-type</strong> (extra electrons) and <strong>P-type</strong> (fewer electrons)</li>
+            <li>Sunlight photons hit the cell → free electrons → <strong>electric current</strong></li>
+            <li>Multiple cells → module → panel → larger array</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 3: PANEL TYPES & LAYERS ─── -->
+    <div class="lh-section" id="lh-sec-3">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">3</div>
+        <div><div class="lh-section-title">🔲 Panel Types & Layers</div></div>
+      </div>
+
+      <!-- Layers Diagram -->
+      <div class="lh-diagram">
+        <svg viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:640px">
+          <defs>
+            <linearGradient id="frameG" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#9CA3AF"/>
+              <stop offset="100%" style="stop-color:#6B7280"/>
+            </linearGradient>
+          </defs>
+          <!-- Layers stacked (perspective) -->
+          <!-- Frame -->
+          <rect x="40" y="20" width="380" height="28" rx="4" fill="url(#frameG)"/>
+          <text x="450" y="38" font-family="'DM Sans',sans-serif" font-size="12" fill="#6B6B60" font-weight="600">① Frame (Aluminium)</text>
+          <!-- Glass -->
+          <rect x="40" y="52" width="380" height="24" rx="2" fill="#BFDBFE" opacity="0.7"/>
+          <text x="450" y="68" font-family="'DM Sans',sans-serif" font-size="12" fill="#1E40AF" font-weight="600">② Glass Layer (Protection)</text>
+          <!-- EVA -->
+          <rect x="40" y="80" width="380" height="18" rx="2" fill="#FDE68A" opacity="0.6"/>
+          <text x="450" y="93" font-family="'DM Sans',sans-serif" font-size="12" fill="#92400E" font-weight="600">③ EVA Encapsulant</text>
+          <!-- Cells -->
+          <rect x="40" y="102" width="380" height="40" rx="2" fill="#1D4ED8" opacity="0.85"/>
+          <line x1="40" y1="102" x2="420" y2="102" stroke="#3B82F6" stroke-width="0.5"/>
+          <!-- mini cells pattern -->
+          <rect x="50" y="107" width="55" height="28" rx="1" fill="#2563EB" opacity="0.6"/>
+          <rect x="112" y="107" width="55" height="28" rx="1" fill="#2563EB" opacity="0.6"/>
+          <rect x="174" y="107" width="55" height="28" rx="1" fill="#2563EB" opacity="0.6"/>
+          <rect x="236" y="107" width="55" height="28" rx="1" fill="#2563EB" opacity="0.6"/>
+          <rect x="298" y="107" width="55" height="28" rx="1" fill="#2563EB" opacity="0.6"/>
+          <rect x="360" y="107" width="48" height="28" rx="1" fill="#2563EB" opacity="0.6"/>
+          <text x="230" y="126" font-family="'DM Sans',sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="white">④ Silicon Solar Cells</text>
+          <!-- EVA 2 -->
+          <rect x="40" y="146" width="380" height="16" rx="2" fill="#FDE68A" opacity="0.5"/>
+          <text x="450" y="158" font-family="'DM Sans',sans-serif" font-size="12" fill="#92400E" font-weight="600">⑤ EVA Encapsulant</text>
+          <!-- Backsheet -->
+          <rect x="40" y="166" width="380" height="20" rx="2" fill="#D1FAE5" opacity="0.8"/>
+          <text x="450" y="180" font-family="'DM Sans',sans-serif" font-size="12" fill="#065F46" font-weight="600">⑥ Back Sheet</text>
+          <!-- Junction box -->
+          <rect x="160" y="190" width="100" height="22" rx="3" fill="#374151"/>
+          <text x="210" y="205" font-family="'DM Sans',sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="white">⑦ Junction Box</text>
+        </svg>
+        <div class="lh-diagram-cap">Cross-section view of a solar panel's layers</div>
+      </div>
+
+      <div class="lh-type-grid">
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">⬛</div>
+          <div class="lh-type-card-name">Monocrystalline</div>
+          <div class="lh-type-card-desc">Single crystal structure. Highest efficiency, most space-efficient. Best for limited roof space.</div>
+          <span class="lh-type-card-tag">Best Efficiency</span>
+        </div>
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">🟦</div>
+          <div class="lh-type-card-name">Polycrystalline</div>
+          <div class="lh-type-card-desc">Multiple crystals melted together. Slightly less efficient but more affordable. Blue hue.</div>
+          <span class="lh-type-card-tag green">Budget Friendly</span>
+        </div>
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">📄</div>
+          <div class="lh-type-card-name">Thin-Film</div>
+          <div class="lh-type-card-desc">Deposited on glass/plastic/metal. Flexible and lightweight but lower efficiency.</div>
+          <span class="lh-type-card-tag blue">Flexible Use</span>
+        </div>
+      </div>
+
+      <div class="lh-img-wrap">
+        <img src="https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?w=800&q=80" alt="Solar panel installation">
+        <div class="lh-img-cap">Monocrystalline panels on a residential rooftop installation</div>
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 4: INVERTERS ─── -->
+    <div class="lh-section" id="lh-sec-4">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">4</div>
+        <div><div class="lh-section-title">🔄 Solar Inverters</div></div>
+      </div>
+
+      <div class="lh-highlight">
+        <strong>The inverter's job:</strong> Solar panels produce DC electricity. Your home runs on AC. The inverter converts DC → AC. It's the brain of the system.
+      </div>
+
+      <!-- DC to AC diagram -->
+      <div class="lh-diagram">
+        <svg viewBox="0 0 640 160" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:640px">
+          <defs>
+            <marker id="arr2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#10B981"/>
+            </marker>
+          </defs>
+          <!-- Panel block -->
+          <rect x="20" y="45" width="140" height="70" rx="10" fill="#1D4ED8" opacity="0.9"/>
+          <text x="90" y="76" font-family="'DM Sans',sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="white">Solar Panels</text>
+          <text x="90" y="95" font-family="'DM Sans',sans-serif" font-size="12" text-anchor="middle" fill="#BFDBFE">DC Power</text>
+          <!-- Arrow -->
+          <line x1="162" y1="80" x2="228" y2="80" stroke="#10B981" stroke-width="3" marker-end="url(#arr2)"/>
+          <text x="195" y="72" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#6B6B60">DC in</text>
+          <!-- Inverter block -->
+          <rect x="230" y="30" width="160" height="100" rx="12" fill="#1A1A18"/>
+          <text x="310" y="72" font-family="'DM Sans',sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#F59E0B">INVERTER</text>
+          <text x="310" y="90" font-family="'DM Sans',sans-serif" font-size="11" text-anchor="middle" fill="rgba(255,255,255,0.6)">DC → AC</text>
+          <text x="310" y="108" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="rgba(255,255,255,0.4)">+ MPPT</text>
+          <!-- Arrow out -->
+          <line x1="392" y1="80" x2="458" y2="80" stroke="#10B981" stroke-width="3" marker-end="url(#arr2)"/>
+          <text x="425" y="72" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#6B6B60">AC out</text>
+          <!-- House block -->
+          <rect x="460" y="45" width="140" height="70" rx="10" fill="#10B981" opacity="0.9"/>
+          <text x="530" y="76" font-family="'DM Sans',sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="white">Home / Grid</text>
+          <text x="530" y="95" font-family="'DM Sans',sans-serif" font-size="12" text-anchor="middle" fill="#D1FAE5">AC Power</text>
+          <!-- MPPT label -->
+          <rect x="244" y="118" width="132" height="18" rx="4" fill="#F59E0B" opacity="0.15"/>
+          <text x="310" y="131" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#D97706">MPPT optimizes panel output</text>
+        </svg>
+        <div class="lh-diagram-cap">DC electricity from panels is converted to AC electricity by the inverter</div>
+      </div>
+
+      <div class="lh-type-grid">
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">🔌</div>
+          <div class="lh-type-card-name">String Inverter</div>
+          <div class="lh-type-card-desc">Most common for homes. Panels connected in series → one central inverter. Cost-effective but shade-sensitive.</div>
+          <span class="lh-type-card-tag">Most Common</span>
+        </div>
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">🔬</div>
+          <div class="lh-type-card-name">Microinverter</div>
+          <div class="lh-type-card-desc">One inverter per panel. Each panel works independently — great for shaded or complex roofs. More expensive.</div>
+          <span class="lh-type-card-tag green">Best for Shade</span>
+        </div>
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">🔋</div>
+          <div class="lh-type-card-name">Hybrid Inverter</div>
+          <div class="lh-type-card-desc">Manages solar + battery + grid. Charges battery from solar/grid and supplies backup power during outages.</div>
+          <span class="lh-type-card-tag blue">With Battery</span>
+        </div>
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">⚙️</div>
+          <div class="lh-type-card-name">Power Optimizer</div>
+          <div class="lh-type-card-desc">Installed per panel, optimizes DC output. Then sends to a string inverter. Panel-level performance tracking.</div>
+          <span class="lh-type-card-tag">DC Optimized</span>
+        </div>
+      </div>
+
+      <div class="lh-highlight">
+        💡 <strong>MPPT (Maximum Power Point Tracking)</strong> — built into modern inverters. Continuously adjusts voltage/current so panels always produce maximum power.
+      </div>
+
+      <div class="lh-card">
+        <div class="lh-card-body">
+          <div class="lh-card-title">⚠️ Maintenance Tips</div>
+          <ul class="lh-list">
+            <li>Install in <strong>shaded, well-ventilated</strong> areas to prevent overheating</li>
+            <li>Typical lifespan: <strong>10–15 years</strong></li>
+            <li>Minimal maintenance — keep clean, ensure airflow, update firmware</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 5: CHARGE CONTROLLERS ─── -->
+    <div class="lh-section" id="lh-sec-5">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">5</div>
+        <div><div class="lh-section-title">🎛️ Charge Controllers</div></div>
+      </div>
+
+      <div class="lh-highlight">
+        Charge controllers sit between the solar panels and batteries. They <strong>prevent overcharging</strong> and ensure batteries charge safely — essential in off-grid systems.
+      </div>
+
+      <div class="lh-diagram">
+        <svg viewBox="0 0 640 140" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:640px">
+          <defs>
+            <marker id="arr3" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#F59E0B"/>
+            </marker>
+          </defs>
+          <!-- Solar -->
+          <rect x="10" y="40" width="110" height="60" rx="8" fill="#1D4ED8" opacity="0.9"/>
+          <text x="65" y="66" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="white">Solar</text>
+          <text x="65" y="83" font-family="'DM Sans',sans-serif" font-size="11" text-anchor="middle" fill="#BFDBFE">Panels</text>
+          <!-- Arrow -->
+          <line x1="122" y1="70" x2="178" y2="70" stroke="#F59E0B" stroke-width="2.5" marker-end="url(#arr3)"/>
+          <!-- Controller -->
+          <rect x="180" y="25" width="150" height="90" rx="10" fill="#1A1A18"/>
+          <text x="255" y="58" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#F59E0B">CHARGE</text>
+          <text x="255" y="74" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#F59E0B">CONTROLLER</text>
+          <text x="255" y="95" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="rgba(255,255,255,0.5)">PWM or MPPT</text>
+          <!-- Arrow to battery -->
+          <line x1="332" y1="70" x2="388" y2="70" stroke="#F59E0B" stroke-width="2.5" marker-end="url(#arr3)"/>
+          <!-- Battery -->
+          <rect x="390" y="40" width="110" height="60" rx="8" fill="#10B981" opacity="0.9"/>
+          <text x="445" y="66" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="white">Battery</text>
+          <text x="445" y="83" font-family="'DM Sans',sans-serif" font-size="11" text-anchor="middle" fill="#D1FAE5">Bank</text>
+          <!-- Load arrow -->
+          <line x1="500" y1="70" x2="556" y2="70" stroke="#F59E0B" stroke-width="2.5" marker-end="url(#arr3)"/>
+          <!-- Load -->
+          <rect x="558" y="45" width="72" height="50" rx="8" fill="#6B7280" opacity="0.8"/>
+          <text x="594" y="68" font-family="'DM Sans',sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="white">Load</text>
+          <text x="594" y="83" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="rgba(255,255,255,0.7)">(Devices)</text>
+          <!-- Prevents overcharge label -->
+          <text x="255" y="128" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#9C9C90">Monitors voltage · prevents overcharge · controls current</text>
+        </svg>
+        <div class="lh-diagram-cap">Charge controller sits between panels and battery bank</div>
+      </div>
+
+      <div class="lh-type-grid">
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">📶</div>
+          <div class="lh-type-card-name">PWM Controller</div>
+          <div class="lh-type-card-desc">Pulse Width Modulation. Cheaper and simpler. Best for small systems with a few panels and batteries.</div>
+          <span class="lh-type-card-tag green">Budget Option</span>
+        </div>
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">📊</div>
+          <div class="lh-type-card-name">MPPT Controller</div>
+          <div class="lh-type-card-desc">More efficient and expensive. Ideal for larger off-grid systems. Squeezes maximum power from panels.</div>
+          <span class="lh-type-card-tag">Higher Efficiency</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 6: SYSTEM TYPES ─── -->
+    <div class="lh-section" id="lh-sec-6">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">6</div>
+        <div><div class="lh-section-title">🏗️ System Types</div></div>
+      </div>
+
+      <div class="lh-diagram">
+        <svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:640px">
+          <!-- On-Grid -->
+          <rect x="10" y="10" width="190" height="90" rx="10" fill="#DBEAFE"/>
+          <text x="105" y="36" font-family="'DM Sans',sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#1E40AF">🔌 On-Grid</text>
+          <text x="105" y="54" font-family="'DM Sans',sans-serif" font-size="11" text-anchor="middle" fill="#3B82F6">Panels → Inverter → Grid</text>
+          <text x="105" y="70" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#6B6B60">Lowest cost · exports excess</text>
+          <text x="105" y="86" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#EF4444">✗ No power in blackout</text>
+          <!-- Off-Grid -->
+          <rect x="225" y="10" width="190" height="90" rx="10" fill="#D1FAE5"/>
+          <text x="320" y="36" font-family="'DM Sans',sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#065F46">🏝️ Off-Grid</text>
+          <text x="320" y="54" font-family="'DM Sans',sans-serif" font-size="11" text-anchor="middle" fill="#10B981">Panels → Battery → Home</text>
+          <text x="320" y="70" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#6B6B60">Fully independent</text>
+          <text x="320" y="86" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#EF4444">✗ Higher cost (batteries)</text>
+          <!-- Hybrid -->
+          <rect x="440" y="10" width="190" height="90" rx="10" fill="#FEF3C7"/>
+          <text x="535" y="36" font-family="'DM Sans',sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#92400E">⚡ Hybrid</text>
+          <text x="535" y="54" font-family="'DM Sans',sans-serif" font-size="11" text-anchor="middle" fill="#D97706">Panels+Battery+Grid</text>
+          <text x="535" y="70" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#6B6B60">Best of both worlds</text>
+          <text x="535" y="86" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#10B981">✓ Works in blackout</text>
+          <!-- Flow rows -->
+          <text x="320" y="130" font-family="'DM Sans',sans-serif" font-size="12" font-weight="600" text-anchor="middle" fill="#6B6B60">How energy flows in Hybrid system:</text>
+          <!-- Flow diagram -->
+          <rect x="40" y="145" width="90" height="35" rx="6" fill="#1D4ED8" opacity="0.85"/>
+          <text x="85" y="167" font-family="'DM Sans',sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="white">Solar</text>
+          <line x1="132" y1="162" x2="162" y2="162" stroke="#F59E0B" stroke-width="2"/>
+          <rect x="163" y="145" width="90" height="35" rx="6" fill="#1A1A18"/>
+          <text x="208" y="167" font-family="'DM Sans',sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#F59E0B">Inverter</text>
+          <line x1="255" y1="162" x2="285" y2="162" stroke="#F59E0B" stroke-width="2"/>
+          <rect x="286" y="145" width="90" height="35" rx="6" fill="#10B981" opacity="0.85"/>
+          <text x="331" y="167" font-family="'DM Sans',sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="white">Home</text>
+          <line x1="378" y1="162" x2="408" y2="162" stroke="#F59E0B" stroke-width="2"/>
+          <rect x="409" y="145" width="90" height="35" rx="6" fill="#6B7280" opacity="0.8"/>
+          <text x="454" y="160" font-family="'DM Sans',sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="white">Battery /</text>
+          <text x="454" y="174" font-family="'DM Sans',sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="white">Grid</text>
+          <!-- arrows labels -->
+          <text x="147" y="155" font-family="'DM Sans',sans-serif" font-size="9" fill="#F59E0B">→</text>
+          <text x="270" y="155" font-family="'DM Sans',sans-serif" font-size="9" fill="#F59E0B">→</text>
+          <text x="393" y="155" font-family="'DM Sans',sans-serif" font-size="9" fill="#F59E0B">→</text>
+          <text x="320" y="210" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#9C9C90">Excess solar charges battery, then exports to grid</text>
+        </svg>
+        <div class="lh-diagram-cap">Three main solar system configurations compared</div>
+      </div>
+
+      <div class="lh-img-wrap">
+        <img src="https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=800&q=80" alt="Solar farm grid-connected">
+        <div class="lh-img-cap">Grid-connected solar installation — most common in urban Sri Lanka</div>
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 7: SURGE PROTECTION ─── -->
+    <div class="lh-section" id="lh-sec-7">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">7</div>
+        <div><div class="lh-section-title">⚡ Surge Protection (SPD)</div></div>
+      </div>
+
+      <div class="lh-highlight">
+        Surge Protection Devices (SPDs) divert dangerous voltage spikes away from sensitive solar equipment — especially important during lightning events in Sri Lanka.
+      </div>
+
+      <div class="lh-diagram">
+        <svg viewBox="0 0 640 180" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:640px">
+          <!-- Lightning -->
+          <text x="30" y="80" font-size="40">⚡</text>
+          <text x="15" y="110" font-family="'DM Sans',sans-serif" font-size="10" fill="#6B6B60">Lightning /</text>
+          <text x="15" y="124" font-family="'DM Sans',sans-serif" font-size="10" fill="#6B6B60">Grid Surge</text>
+          <!-- Arrow -->
+          <line x1="75" y1="80" x2="130" y2="80" stroke="#EF4444" stroke-width="2.5"/>
+          <!-- DC SPD box -->
+          <rect x="132" y="55" width="120" height="52" rx="8" fill="#FEE2E2" stroke="#EF4444" stroke-width="1.5"/>
+          <text x="192" y="78" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#991B1B">DC SPD</text>
+          <text x="192" y="95" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#EF4444">Protects panels</text>
+          <!-- To ground -->
+          <line x1="192" y1="107" x2="192" y2="155" stroke="#EF4444" stroke-width="2" stroke-dasharray="4,2"/>
+          <text x="192" y="170" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#6B6B60">⏚ Ground</text>
+          <!-- through inverter -->
+          <line x1="254" y1="81" x2="310" y2="81" stroke="#9CA3AF" stroke-width="1.5"/>
+          <text x="282" y="75" font-family="'DM Sans',sans-serif" font-size="9" fill="#9C9C90">DC in</text>
+          <!-- Inverter -->
+          <rect x="312" y="55" width="100" height="52" rx="8" fill="#1A1A18"/>
+          <text x="362" y="78" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#F59E0B">Inverter</text>
+          <text x="362" y="95" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="rgba(255,255,255,0.5)">Protected</text>
+          <!-- AC out -->
+          <line x1="414" y1="81" x2="454" y2="81" stroke="#9CA3AF" stroke-width="1.5"/>
+          <text x="434" y="75" font-family="'DM Sans',sans-serif" font-size="9" fill="#9C9C90">AC out</text>
+          <!-- AC SPD -->
+          <rect x="456" y="55" width="120" height="52" rx="8" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5"/>
+          <text x="516" y="78" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#92400E">AC SPD</text>
+          <text x="516" y="95" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#D97706">Protects from grid</text>
+          <line x1="516" y1="107" x2="516" y2="155" stroke="#F59E0B" stroke-width="2" stroke-dasharray="4,2"/>
+          <text x="516" y="170" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#6B6B60">⏚ Ground</text>
+        </svg>
+        <div class="lh-diagram-cap">DC SPD protects panels; AC SPD protects inverter output from grid surges</div>
+      </div>
+
+      <div class="lh-type-grid">
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">🟥</div>
+          <div class="lh-type-card-name">Type 1 SPD</div>
+          <div class="lh-type-card-desc">Installed before main breaker. Handles highest energy surges. Required in high-lightning regions.</div>
+          <span class="lh-type-card-tag">Strongest</span>
+        </div>
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">🟨</div>
+          <div class="lh-type-card-name">Type 2 SPD</div>
+          <div class="lh-type-card-desc">After main breaker. Most common for residential solar. 10–20kA nominal discharge rating.</div>
+          <span class="lh-type-card-tag green">Most Common</span>
+        </div>
+      </div>
+
+      <div class="lh-highlight">
+        📏 <strong>10-Meter Rule:</strong> If DC cable from panels to inverter exceeds 10m, install SPDs at both ends — near the panels AND at the inverter input.
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 8: COMBINER BOX ─── -->
+    <div class="lh-section" id="lh-sec-8">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">8</div>
+        <div><div class="lh-section-title">📦 Combiner Box</div></div>
+      </div>
+
+      <div class="lh-card">
+        <div class="lh-card-body">
+          <div class="lh-card-text">A combiner box merges the DC outputs from multiple panel strings into a <strong>single output</strong> that connects to the inverter. It simplifies wiring and adds protection.</div>
+        </div>
+      </div>
+
+      <div class="lh-diagram">
+        <svg viewBox="0 0 620 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:620px">
+          <!-- String 1 -->
+          <rect x="10" y="20" width="110" height="30" rx="5" fill="#1D4ED8" opacity="0.8"/>
+          <text x="65" y="40" font-family="'DM Sans',sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="white">String 1</text>
+          <line x1="122" y1="35" x2="200" y2="75" stroke="#3B82F6" stroke-width="2"/>
+          <!-- String 2 -->
+          <rect x="10" y="65" width="110" height="30" rx="5" fill="#1D4ED8" opacity="0.8"/>
+          <text x="65" y="85" font-family="'DM Sans',sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="white">String 2</text>
+          <line x1="122" y1="80" x2="200" y2="80" stroke="#3B82F6" stroke-width="2"/>
+          <!-- String 3 -->
+          <rect x="10" y="110" width="110" height="30" rx="5" fill="#1D4ED8" opacity="0.8"/>
+          <text x="65" y="130" font-family="'DM Sans',sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="white">String 3</text>
+          <line x1="122" y1="125" x2="200" y2="90" stroke="#3B82F6" stroke-width="2"/>
+          <!-- String 4 -->
+          <rect x="10" y="155" width="110" height="30" rx="5" fill="#1D4ED8" opacity="0.8"/>
+          <text x="65" y="175" font-family="'DM Sans',sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="white">String 4</text>
+          <line x1="122" y1="170" x2="200" y2="100" stroke="#3B82F6" stroke-width="2"/>
+          <!-- Combiner -->
+          <rect x="200" y="30" width="160" height="140" rx="10" fill="#374151"/>
+          <text x="280" y="58" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="white">COMBINER</text>
+          <text x="280" y="74" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="white">BOX</text>
+          <rect x="215" y="85" width="130" height="16" rx="3" fill="#F59E0B" opacity="0.7"/>
+          <text x="280" y="97" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="white">Fuses / Breakers</text>
+          <rect x="215" y="105" width="130" height="16" rx="3" fill="#EF4444" opacity="0.7"/>
+          <text x="280" y="117" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="white">SPD Protection</text>
+          <rect x="215" y="125" width="130" height="16" rx="3" fill="#10B981" opacity="0.7"/>
+          <text x="280" y="137" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="white">DC Disconnect</text>
+          <rect x="215" y="145" width="130" height="16" rx="3" fill="#6B7280" opacity="0.7"/>
+          <text x="280" y="157" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="white">Monitoring</text>
+          <!-- Output -->
+          <line x1="362" y1="100" x2="440" y2="100" stroke="#F59E0B" stroke-width="3"/>
+          <rect x="440" y="70" width="110" height="60" rx="8" fill="#1A1A18"/>
+          <text x="495" y="98" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#F59E0B">Inverter</text>
+          <text x="495" y="114" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="rgba(255,255,255,0.5)">Single input</text>
+        </svg>
+        <div class="lh-diagram-cap">Multiple panel strings combined into one clean output for the inverter</div>
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 9: WIRING ─── -->
+    <div class="lh-section" id="lh-sec-9">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">9</div>
+        <div><div class="lh-section-title">🔗 Wiring — Series vs Parallel</div></div>
+      </div>
+
+      <div class="lh-highlight">
+        <strong>Series = Higher Voltage</strong> &nbsp;|&nbsp; <strong>Parallel = Higher Current</strong><br>
+        Choosing the right wiring affects inverter compatibility and system performance.
+      </div>
+
+      <div class="lh-diagram">
+        <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:640px">
+          <!-- SERIES section -->
+          <text x="160" y="20" font-family="'DM Sans',sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#1A1A18">Series Connection</text>
+          <text x="160" y="36" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#6B6B60">Voltage adds up, current stays same</text>
+          <!-- Panels series -->
+          <rect x="10" y="48" width="70" height="50" rx="5" fill="#1D4ED8" opacity="0.85"/>
+          <text x="45" y="71" font-family="'DM Sans',sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="white">Panel</text>
+          <text x="45" y="85" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#BFDBFE">20V / 5A</text>
+          <!-- + to - wire -->
+          <line x1="82" y1="73" x2="108" y2="73" stroke="#F59E0B" stroke-width="2"/>
+          <text x="95" y="68" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#D97706">+→−</text>
+          <rect x="110" y="48" width="70" height="50" rx="5" fill="#1D4ED8" opacity="0.85"/>
+          <text x="145" y="71" font-family="'DM Sans',sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="white">Panel</text>
+          <text x="145" y="85" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#BFDBFE">20V / 5A</text>
+          <line x1="182" y1="73" x2="208" y2="73" stroke="#F59E0B" stroke-width="2"/>
+          <text x="195" y="68" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#D97706">+→−</text>
+          <rect x="210" y="48" width="70" height="50" rx="5" fill="#1D4ED8" opacity="0.85"/>
+          <text x="245" y="71" font-family="'DM Sans',sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="white">Panel</text>
+          <text x="245" y="85" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#BFDBFE">20V / 5A</text>
+          <!-- Result box -->
+          <rect x="10" y="112" width="270" height="32" rx="6" fill="#FDE68A"/>
+          <text x="145" y="132" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#92400E">Output: 60V / 5A</text>
+
+          <!-- PARALLEL section -->
+          <text x="490" y="20" font-family="'DM Sans',sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#1A1A18">Parallel Connection</text>
+          <text x="490" y="36" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#6B6B60">Current adds up, voltage stays same</text>
+          <!-- Bus lines -->
+          <line x1="360" y1="48" x2="360" y2="150" stroke="#374151" stroke-width="3"/>
+          <line x1="620" y1="48" x2="620" y2="150" stroke="#374151" stroke-width="3"/>
+          <!-- Panels in parallel -->
+          <rect x="375" y="50" width="230" height="32" rx="5" fill="#1D4ED8" opacity="0.85"/>
+          <text x="490" y="71" font-family="'DM Sans',sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="white">Panel 1 — 20V / 5A</text>
+          <line x1="360" y1="66" x2="375" y2="66" stroke="#F59E0B" stroke-width="2"/>
+          <line x1="605" y1="66" x2="620" y2="66" stroke="#F59E0B" stroke-width="2"/>
+          <rect x="375" y="92" width="230" height="32" rx="5" fill="#1D4ED8" opacity="0.85"/>
+          <text x="490" y="113" font-family="'DM Sans',sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="white">Panel 2 — 20V / 5A</text>
+          <line x1="360" y1="108" x2="375" y2="108" stroke="#F59E0B" stroke-width="2"/>
+          <line x1="605" y1="108" x2="620" y2="108" stroke="#F59E0B" stroke-width="2"/>
+          <rect x="375" y="134" width="230" height="32" rx="5" fill="#1D4ED8" opacity="0.85"/>
+          <text x="490" y="155" font-family="'DM Sans',sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="white">Panel 3 — 20V / 5A</text>
+          <line x1="360" y1="150" x2="375" y2="150" stroke="#F59E0B" stroke-width="2"/>
+          <line x1="605" y1="150" x2="620" y2="150" stroke="#F59E0B" stroke-width="2"/>
+          <!-- Result -->
+          <rect x="360" y="178" width="260" height="32" rx="6" fill="#D1FAE5"/>
+          <text x="490" y="198" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#065F46">Output: 20V / 15A</text>
+
+          <!-- Summary row -->
+          <text x="160" y="240" font-family="'DM Sans',sans-serif" font-size="11" text-anchor="middle" fill="#9C9C90">Best for MPPT · longer runs · shade-sensitive</text>
+          <text x="490" y="225" font-family="'DM Sans',sans-serif" font-size="11" text-anchor="middle" fill="#9C9C90">Short cable runs · shade tolerant · suits PWM</text>
+        </svg>
+        <div class="lh-diagram-cap">Series vs Parallel wiring and how they affect voltage and current</div>
+      </div>
+
+      <div class="lh-card">
+        <div class="lh-card-body">
+          <div class="lh-card-title">💡 Which to use?</div>
+          <ul class="lh-list">
+            <li><strong>Series:</strong> Long cable runs, MPPT controllers, shade-free roofs</li>
+            <li><strong>Parallel:</strong> Short runs, shaded environments, PWM controllers</li>
+            <li><strong>Series-Parallel (Hybrid):</strong> Large systems — best of both worlds, MPPT only</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 10: COMPLETE SYSTEM DIAGRAM ─── -->
+    <div class="lh-section" id="lh-sec-10">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">10</div>
+        <div><div class="lh-section-title">🗺️ Complete System Diagram</div></div>
+      </div>
+
+      <div class="lh-diagram">
+        <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px">
+          <defs>
+            <marker id="arr4" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+              <path d="M0,0 L7,3.5 L0,7 Z" fill="#F59E0B"/>
+            </marker>
+          </defs>
+          <!-- PV Array -->
+          <rect x="10" y="30" width="100" height="70" rx="8" fill="#1D4ED8" opacity="0.9"/>
+          <text x="60" y="58" font-family="'DM Sans',sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="white">PV Array</text>
+          <text x="60" y="74" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#BFDBFE">DC Power</text>
+          <text x="60" y="88" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#BFDBFE">☀ → ⚡</text>
+          <!-- DC Isolator -->
+          <line x1="112" y1="65" x2="148" y2="65" stroke="#F59E0B" stroke-width="2" marker-end="url(#arr4)"/>
+          <rect x="150" y="50" width="70" height="30" rx="5" fill="#374151"/>
+          <text x="185" y="68" font-family="'DM Sans',sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="white">DC Isolator</text>
+          <!-- Inverter -->
+          <line x1="222" y1="65" x2="258" y2="65" stroke="#F59E0B" stroke-width="2" marker-end="url(#arr4)"/>
+          <rect x="260" y="30" width="110" height="70" rx="8" fill="#1A1A18"/>
+          <text x="315" y="57" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#F59E0B">Inverter</text>
+          <text x="315" y="73" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="rgba(255,255,255,0.6)">DC→AC</text>
+          <text x="315" y="87" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="rgba(255,255,255,0.4)">MPPT</text>
+          <!-- AC Isolator -->
+          <line x1="372" y1="65" x2="408" y2="65" stroke="#F59E0B" stroke-width="2" marker-end="url(#arr4)"/>
+          <rect x="410" y="50" width="70" height="30" rx="5" fill="#374151"/>
+          <text x="445" y="68" font-family="'DM Sans',sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="white">AC Isolator</text>
+          <!-- Distribution board -->
+          <line x1="482" y1="65" x2="518" y2="65" stroke="#F59E0B" stroke-width="2" marker-end="url(#arr4)"/>
+          <rect x="520" y="30" width="110" height="70" rx="8" fill="#065F46"/>
+          <text x="575" y="55" font-family="'DM Sans',sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="white">Distribution</text>
+          <text x="575" y="69" font-family="'DM Sans',sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="white">Board</text>
+          <text x="575" y="85" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#D1FAE5">RCBO / MCB</text>
+          <!-- Loads -->
+          <line x1="575" y1="102" x2="575" y2="140" stroke="#10B981" stroke-width="2" marker-end="url(#arr4)"/>
+          <rect x="500" y="142" width="150" height="50" rx="8" fill="#D1FAE5" stroke="#10B981" stroke-width="1"/>
+          <text x="575" y="165" font-family="'DM Sans',sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#065F46">Household Loads</text>
+          <text x="575" y="182" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#10B981">Lights · Sockets · AC</text>
+          <!-- Grid meter -->
+          <line x1="575" y1="194" x2="575" y2="240" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="4,3"/>
+          <rect x="525" y="242" width="100" height="40" rx="6" fill="#E5E3DC"/>
+          <text x="575" y="260" font-family="'DM Sans',sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="#374151">Bi-directional</text>
+          <text x="575" y="274" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#374151">Grid Meter</text>
+          <!-- Grid -->
+          <line x1="525" y1="262" x2="485" y2="262" stroke="#9CA3AF" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <rect x="415" y="248" width="68" height="30" rx="5" fill="#F3F4F6"/>
+          <text x="449" y="265" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#6B6B60">🔌 Grid</text>
+          <!-- Battery (optional) -->
+          <line x1="315" y1="102" x2="315" y2="140" stroke="#6B7280" stroke-width="2" stroke-dasharray="4,2"/>
+          <rect x="255" y="142" width="120" height="50" rx="8" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+          <text x="315" y="162" font-family="'DM Sans',sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#92400E">Battery Bank</text>
+          <text x="315" y="180" font-family="'DM Sans',sans-serif" font-size="10" text-anchor="middle" fill="#D97706">(Hybrid only)</text>
+          <!-- Labels top row -->
+          <text x="60" y="120" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#9C9C90">① Generate</text>
+          <text x="185" y="94" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#9C9C90">② Isolate</text>
+          <text x="315" y="120" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#9C9C90">③ Convert</text>
+          <text x="445" y="94" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#9C9C90">④ Isolate</text>
+          <text x="575" y="120" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#9C9C90">⑤ Distribute</text>
+        </svg>
+        <div class="lh-diagram-cap">Complete solar PV system flow — from sunlight to household power</div>
+      </div>
+
+      <div class="lh-steps">
+        <div class="lh-step">
+          <div class="lh-step-num">1</div>
+          <div class="lh-step-content">
+            <div class="lh-step-title">PV Array generates DC power</div>
+            <div class="lh-step-desc">Panels convert sunlight to direct current electricity</div>
+          </div>
+        </div>
+        <div class="lh-step">
+          <div class="lh-step-num">2</div>
+          <div class="lh-step-content">
+            <div class="lh-step-title">DC Isolator for safety</div>
+            <div class="lh-step-desc">Allows the array to be safely disconnected for maintenance</div>
+          </div>
+        </div>
+        <div class="lh-step">
+          <div class="lh-step-num">3</div>
+          <div class="lh-step-content">
+            <div class="lh-step-title">Inverter converts DC → AC + MPPT optimization</div>
+            <div class="lh-step-desc">Central brain of the system — also charges battery in hybrid setups</div>
+          </div>
+        </div>
+        <div class="lh-step">
+          <div class="lh-step-num">4</div>
+          <div class="lh-step-content">
+            <div class="lh-step-title">AC Isolator, then distribution board</div>
+            <div class="lh-step-desc">RCBO protects circuits; power flows to household loads</div>
+          </div>
+        </div>
+        <div class="lh-step">
+          <div class="lh-step-num">5</div>
+          <div class="lh-step-content">
+            <div class="lh-step-title">Bi-directional meter tracks import/export</div>
+            <div class="lh-step-desc">Excess solar goes to grid (net metering), deficit is imported from grid</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 11: BATTERY BANK ─── -->
+    <div class="lh-section" id="lh-sec-11">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">11</div>
+        <div><div class="lh-section-title">🔋 Battery Bank</div></div>
+      </div>
+
+      <div class="lh-img-wrap">
+        <img src="https://images.unsplash.com/photo-1593941707882-a5bba14938c7?w=800&q=80" alt="Battery energy storage">
+        <div class="lh-img-cap">Lithium Iron Phosphate (LiFePO4) battery bank for solar storage</div>
+      </div>
+
+      <div class="lh-highlight green">
+        ✅ Recommended: <strong>LiFePO4 (Lithium Iron Phosphate)</strong> batteries. Budget option: Lithium Iron Lead (hybrid chemistry).
+      </div>
+
+      <div class="lh-fact-row">
+        <div class="lh-fact">
+          <span class="lh-fact-val">80–100%</span>
+          <span class="lh-fact-label">LiFePO4 usable capacity</span>
+        </div>
+        <div class="lh-fact">
+          <span class="lh-fact-val">50%</span>
+          <span class="lh-fact-label">Lead-acid usable capacity</span>
+        </div>
+      </div>
+
+      <div class="lh-card">
+        <div class="lh-card-body">
+          <div class="lh-card-title">🏆 Why LiFePO4 wins</div>
+          <ul class="lh-list">
+            <li><strong>No watering</strong> — sealed design, zero electrolyte maintenance</li>
+            <li><strong>No equalization</strong> — built-in BMS auto-balances cells</li>
+            <li><strong>No terminal cleaning</strong> — corrosion-resistant terminals</li>
+            <li>Need <strong>half as many</strong> batteries vs lead-acid for same usable energy</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 12: ATS & RETROFIT ─── -->
+    <div class="lh-section" id="lh-sec-12">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">12</div>
+        <div><div class="lh-section-title">🔀 ATS & Retrofit Hybrid</div></div>
+      </div>
+
+      <div class="lh-card">
+        <div class="lh-card-body">
+          <div class="lh-card-title">⚙️ Automatic Transfer Switch (ATS)</div>
+          <div class="lh-card-text">An ATS monitors the grid and automatically switches loads between the grid and backup power (inverter/generator) <strong>without human intervention</strong> — usually within milliseconds to seconds.</div>
+        </div>
+      </div>
+
+      <div class="lh-diagram">
+        <svg viewBox="0 0 600 160" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:600px">
+          <!-- Grid -->
+          <rect x="10" y="55" width="90" height="50" rx="7" fill="#4B5563"/>
+          <text x="55" y="77" font-family="'DM Sans',sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="white">🔌 Grid</text>
+          <text x="55" y="93" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#D1D5DB">Utility</text>
+          <!-- Inverter backup -->
+          <rect x="10" y="115" width="90" height="40" rx="7" fill="#1A1A18"/>
+          <text x="55" y="132" font-family="'DM Sans',sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="#F59E0B">Inverter</text>
+          <text x="55" y="148" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="rgba(255,255,255,0.5)">Backup</text>
+          <!-- Lines to ATS -->
+          <line x1="102" y1="80" x2="178" y2="90" stroke="#4B5563" stroke-width="2"/>
+          <line x1="102" y1="135" x2="178" y2="100" stroke="#1A1A18" stroke-width="2" stroke-dasharray="4,2"/>
+          <!-- ATS -->
+          <rect x="180" y="60" width="110" height="80" rx="10" fill="#92400E"/>
+          <text x="235" y="95" font-family="'DM Sans',sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="white">ATS</text>
+          <text x="235" y="112" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="rgba(255,255,255,0.7)">Auto-switches</text>
+          <!-- Arrow to loads -->
+          <line x1="292" y1="100" x2="350" y2="100" stroke="#F59E0B" stroke-width="2.5"/>
+          <!-- Loads -->
+          <rect x="352" y="65" width="120" height="70" rx="8" fill="#10B981" opacity="0.9"/>
+          <text x="412" y="93" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="white">Essential</text>
+          <text x="412" y="109" font-family="'DM Sans',sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="white">Loads</text>
+          <!-- Non-essential -->
+          <rect x="490" y="30" width="100" height="45" rx="6" fill="#E5E3DC" opacity="0.8"/>
+          <text x="540" y="50" font-family="'DM Sans',sans-serif" font-size="10" font-weight="600" text-anchor="middle" fill="#6B6B60">Non-Essential</text>
+          <text x="540" y="66" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#9C9C90">(AC, heavy loads)</text>
+          <line x1="412" y1="65" x2="490" y2="52" stroke="#D1D5DB" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <!-- Note -->
+          <text x="235" y="155" font-family="'DM Sans',sans-serif" font-size="9" text-anchor="middle" fill="#9C9C90">Switches in milliseconds — no interruption</text>
+        </svg>
+        <div class="lh-diagram-cap">ATS automatically routes power between grid and backup inverter</div>
+      </div>
+
+      <div class="lh-card">
+        <div class="lh-card-body">
+          <div class="lh-card-title">🔧 Retrofit Hybrid — Adding Battery to Existing On-Grid System</div>
+          <div class="lh-card-text" style="margin-bottom:12px;">Already have an on-grid system but want backup? You can add a <strong>hybrid inverter + battery</strong> without removing the existing system.</div>
+          <ul class="lh-list">
+            <li><strong>Original on-grid inverter stays</strong> — keeps feeding the main board</li>
+            <li>Hybrid inverter charges battery from grid/solar during the day</li>
+            <li>During blackout: ATS switches essential loads to hybrid inverter</li>
+            <li>Split loads: <strong>essential</strong> (lights, fans) vs <strong>non-essential</strong> (AC, washing machine)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 13: SIZING ─── -->
+    <div class="lh-section" id="lh-sec-13">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">13</div>
+        <div><div class="lh-section-title">📐 System Sizing Calculation</div></div>
+      </div>
+
+      <div class="lh-highlight">
+        <strong>Start with the electricity bill.</strong> The monthly kWh units tell you how much energy the customer needs. Everything else follows from there.
+      </div>
+
+      <div class="lh-steps">
+        <div class="lh-step">
+          <div class="lh-step-num">1</div>
+          <div class="lh-step-content">
+            <div class="lh-step-title">Find monthly energy consumption</div>
+            <div class="lh-step-desc">Read the CEB/LECO bill. Example: 300 kWh/month</div>
+          </div>
+        </div>
+        <div class="lh-step">
+          <div class="lh-step-num">2</div>
+          <div class="lh-step-content">
+            <div class="lh-step-title">Calculate daily energy</div>
+            <div class="lh-step-desc">300 ÷ 30 = 10 kWh/day = 10,000 Wh/day</div>
+          </div>
+        </div>
+        <div class="lh-step">
+          <div class="lh-step-num">3</div>
+          <div class="lh-step-content">
+            <div class="lh-step-title">Divide by peak sun hours</div>
+            <div class="lh-step-desc">Sri Lanka ≈ 4 peak sun hours/day → 10,000 ÷ 4 = 2,500 Wp needed</div>
+          </div>
+        </div>
+        <div class="lh-step">
+          <div class="lh-step-num">4</div>
+          <div class="lh-step-content">
+            <div class="lh-step-title">Add 20–30% safety margin</div>
+            <div class="lh-step-desc">2,500 × 1.25 = 3,125 Wp → use 3.1 kWp system</div>
+          </div>
+        </div>
+        <div class="lh-step">
+          <div class="lh-step-num">5</div>
+          <div class="lh-step-content">
+            <div class="lh-step-title">Calculate number of panels</div>
+            <div class="lh-step-desc">3,125 ÷ 550W panels = 5.7 → round up to 6 panels</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lh-formula">
+        <div class="lh-formula-text">PV Size (kWp) = Monthly kWh ÷ Solar Factor (100–120)</div>
+        <div class="lh-formula-desc">Solar Factor = average monthly kWh generated per kW of installed panels</div>
+      </div>
+
+      <div class="lh-card">
+        <div class="lh-card-body">
+          <div class="lh-card-title">📏 Cabling Size Reference</div>
+          <ul class="lh-list">
+            <li><strong>DC strings:</strong> Use solar-rated DC cable (4mm² or 6mm² for longer runs)</li>
+            <li><strong>Battery cables:</strong> Short, thick cables — high current requires low resistance</li>
+            <li><strong>AC output:</strong> Follow standard electrical wiring codes</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="lh-divider"></div>
+
+    <!-- ─── SECTION 14: ECONOMICS ─── -->
+    <div class="lh-section" id="lh-sec-14">
+      <div class="lh-section-header">
+        <div class="lh-section-num-big">14</div>
+        <div><div class="lh-section-title">💰 Economics & ROI</div></div>
+      </div>
+
+      <div class="lh-img-wrap">
+        <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&q=80" alt="Financial calculation">
+        <div class="lh-img-cap">Solar investment pays back through electricity savings and net metering credits</div>
+      </div>
+
+      <div class="lh-fact-row">
+        <div class="lh-fact">
+          <span class="lh-fact-val">5–7yr</span>
+          <span class="lh-fact-label">Typical payback (grid-tied)</span>
+        </div>
+        <div class="lh-fact">
+          <span class="lh-fact-val">25yr</span>
+          <span class="lh-fact-label">Panel lifespan</span>
+        </div>
+      </div>
+
+      <div class="lh-formula">
+        <div class="lh-formula-text">Payback = Total Cost ÷ Annual Savings (LKR)</div>
+        <div class="lh-formula-desc">Annual savings = avoided electricity cost + net metering credits</div>
+      </div>
+
+      <div class="lh-type-grid">
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">⚡</div>
+          <div class="lh-type-card-name">Bill Reduction</div>
+          <div class="lh-type-card-desc">Solar powers your home directly — you buy less from the grid. As electricity prices rise, savings grow too.</div>
+          <span class="lh-type-card-tag green">Monthly Saving</span>
+        </div>
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">🔄</div>
+          <div class="lh-type-card-name">Net Metering (Sri Lanka)</div>
+          <div class="lh-type-card-desc">Export excess solar to CEB/LECO grid. Credits reduce your bill. Available for on-grid and hybrid systems.</div>
+          <span class="lh-type-card-tag">Export Credits</span>
+        </div>
+        <div class="lh-type-card">
+          <div class="lh-type-card-icon">📈</div>
+          <div class="lh-type-card-name">ROI</div>
+          <div class="lh-type-card-desc">Higher for grid-tied systems (lower upfront cost). Battery systems have longer payback but offer backup benefits.</div>
+          <span class="lh-type-card-tag blue">Investment Return</span>
+        </div>
+      </div>
+
+      <div class="lh-card">
+        <div class="lh-card-body">
+          <div class="lh-card-title">💸 Cost Breakdown</div>
+          <ul class="lh-list">
+            <li><strong>Solar Panels</strong> — largest component cost</li>
+            <li><strong>Inverter</strong> — 15–25% of system cost</li>
+            <li><strong>Battery</strong> — adds 30–50% to total cost (if included)</li>
+            <li><strong>Mounting Structure</strong> — roof-specific, 5–10%</li>
+            <li><strong>Cabling, Protection, Installation</strong> — 10–15%</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="lh-highlight green">
+        🇱🇰 <strong>Sri Lanka tip:</strong> Register with the SLSEA / CEB for net metering approval before installation. Grid-tied systems under 100kW qualify for the net metering scheme.
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div style="text-align:center;padding:30px 0 10px;border-top:1px solid var(--border);margin-top:16px;">
+      <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--text);">☀ Solar<span style="color:var(--sun-dark);">IQ</span></div>
+      <div style="font-size:12px;color:var(--text-3);margin-top:6px;">Quick Reference Guide · For Field Sales Engineers</div>
+      <div style="font-size:11px;color:var(--text-3);margin-top:4px;font-style:italic;">Based on internal technical training materials · Estimation guide only</div>
+    </div>
+
+  </div><!-- end lh-content -->
+</div><!-- end learn-hub-page -->
+
+<script>
+// ========================================
+// LEARN HUB
+// ========================================
+function openLearnHub() {
+  const page = document.getElementById('learn-hub-page');
+  page.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  page.scrollTop = 0;
+}
+
+function closeLearnHub() {
+  document.getElementById('learn-hub-page').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// Handle topic chip smooth scroll inside the learn hub page
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.lh-topic-chip').forEach(chip => {
+    chip.addEventListener('click', (e) => {
+      e.preventDefault();
+      const target = chip.getAttribute('href');
+      const el = document.querySelector(target);
+      const page = document.getElementById('learn-hub-page');
+      if (el && page) {
+        const offset = el.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop - 160;
+        page.scrollTo({ top: offset, behavior: 'smooth' });
+      }
+    });
+  });
+});
+
+// ========================================
+// STATE
+// ========================================
+const state = {
+  systemType: null,  // 'hybrid' | 'offgrid'
+  backupHours: 4,
+  solarFactor: 110,
+  panelWatt: 550,
+  appliances: {
+    AC:       { icon: '❄️', power: 1500, hours: 6,  count: 0 },
+    Fan:      { icon: '🌀', power: 75,   hours: 8,  count: 0 },
+    TV:       { icon: '📺', power: 120,  hours: 4,  count: 0 },
+    Light:    { icon: '💡', power: 10,   hours: 5,  count: 0 },
+    Fridge:   { icon: '🧊', power: 150,  hours: 12, count: 0 },
+    WashingM: { icon: '🫧', power: 500,  hours: 1,  count: 0 }
+  }
+};
+
+const applianceNames = {
+  AC: 'Air Con', Fan: 'Fan', TV: 'TV', Light: 'Light', Fridge: 'Fridge', WashingM: 'Wash. M.'
+};
+
+// ========================================
+// INIT
+// ========================================
+document.addEventListener('DOMContentLoaded', () => {
+  buildApplianceGrid();
+  updateSummary();
+});
+
+// ========================================
+// SYSTEM TYPE
+// ========================================
+function selectSystem(type) {
+  state.systemType = type;
+  document.getElementById('card-hybrid').classList.toggle('selected', type === 'hybrid');
+  document.getElementById('card-offgrid').classList.toggle('selected', type === 'offgrid');
+
+  const consumptionSec = document.getElementById('sec-consumption');
+  consumptionSec.classList.toggle('hidden', type === 'offgrid');
+
+  // Update appliance context
+  const badge = document.getElementById('appliance-context-badge');
+  const tip = document.getElementById('appliance-tip-text');
+  const backupTitle = document.getElementById('backup-title');
+  const backupCtx = document.getElementById('backup-context-text');
+
+  if (type === 'hybrid') {
+    badge.innerHTML = '<div class="context-badge hybrid-badge">⚡ Backup Appliances — used for battery sizing only</div>';
+    tip.textContent = 'Select appliances that need backup power during grid outages.';
+    backupTitle.textContent = 'Backup Duration';
+    backupCtx.textContent = 'Duration of backup power during outages';
+  } else {
+    badge.innerHTML = '<div class="context-badge offgrid-badge">🏝️ Full Load Appliances — used for complete system sizing</div>';
+    tip.textContent = 'Select ALL appliances that will run on this system.';
+    backupTitle.textContent = 'Autonomy Period';
+    backupCtx.textContent = 'Battery autonomy (hours without sun)';
+  }
+
+  updateSummary();
+}
+
+// ========================================
+// APPLIANCE GRID
+// ========================================
+function buildApplianceGrid() {
+  const grid = document.getElementById('appliance-grid');
+  grid.innerHTML = '';
+  for (const [key, a] of Object.entries(state.appliances)) {
+    const div = document.createElement('div');
+    div.className = 'appliance-btn';
+    div.id = `app-btn-${key}`;
+    div.innerHTML = `
+      <span class="appliance-icon">${a.icon}</span>
+      <span class="appliance-name">${applianceNames[key]}</span>
+      <span class="appliance-watt">${a.power}W · ${a.hours}h</span>
+      <div class="appliance-counter">
+        <button class="counter-btn minus" onclick="changeCount(event,'${key}',-1)">−</button>
+        <span class="counter-num" id="count-${key}">0</span>
+        <button class="counter-btn plus" onclick="changeCount(event,'${key}',1)">+</button>
+      </div>
+    `;
+    div.addEventListener('click', (e) => {
+      if (!e.target.classList.contains('counter-btn')) {
+        changeCount(e, key, 1);
+      }
+    });
+    grid.appendChild(div);
+  }
+}
+
+function changeCount(e, key, delta) {
+  e.stopPropagation();
+  state.appliances[key].count = Math.max(0, state.appliances[key].count + delta);
+  document.getElementById(`count-${key}`).textContent = state.appliances[key].count;
+  const btn = document.getElementById(`app-btn-${key}`);
+  btn.classList.toggle('has-count', state.appliances[key].count > 0);
+  updateSummary();
+}
+
+// ========================================
+// BACKUP
+// ========================================
+function adjustBackup(delta) {
+  state.backupHours = Math.min(10, Math.max(1, state.backupHours + delta));
+  document.getElementById('backup-val-display').innerHTML = `${state.backupHours} <span>hrs</span>`;
+  document.getElementById('backup-slider').value = state.backupHours;
+  updateSummary();
+}
+
+function syncBackupSlider(val) {
+  state.backupHours = parseInt(val);
+  document.getElementById('backup-val-display').innerHTML = `${state.backupHours} <span>hrs</span>`;
+  updateSummary();
+}
+
+// ========================================
+// SOLAR FACTOR
+// ========================================
+function updateSolarFactor(val) {
+  state.solarFactor = parseInt(val);
+  document.getElementById('solar-factor-display').textContent = val;
+  updateSummary();
+}
+
+// ========================================
+// PANEL
+// ========================================
+function selectPanel(watt) {
+  state.panelWatt = watt;
+  [400, 550, 590].forEach(w => {
+    document.getElementById(`panel-${w}`).classList.toggle('selected', w === watt);
+  });
+  updateSummary();
+}
+
+// ========================================
+// CALCULATION ENGINE
+// ========================================
+function calculate() {
+  const app = state.appliances;
+
+  // Total load (W)
+  let totalLoad = 0;
+  for (const a of Object.values(app)) {
+    totalLoad += a.power * a.count;
+  }
+
+  // Daily energy (kWh) for all selected appliances
+  let dailyEnergy = 0;
+  for (const a of Object.values(app)) {
+    dailyEnergy += (a.power * a.count * a.hours) / 1000;
+  }
+
+  let pvSize = 0, batterySize = 0, monthlyKwh = 0;
+
+  if (state.systemType === 'hybrid') {
+    const inputKwh = parseFloat(document.getElementById('monthly-kwh').value) || 0;
+    monthlyKwh = inputKwh;
+    pvSize = monthlyKwh / state.solarFactor;
+
+    // Battery based on backup load
+    batterySize = (totalLoad / 1000) * state.backupHours * 1.2;
+
+  } else if (state.systemType === 'offgrid') {
+    monthlyKwh = dailyEnergy * 30;
+    pvSize = monthlyKwh / state.solarFactor;
+
+    // Battery based on full load
+    batterySize = (totalLoad / 1000) * state.backupHours * 1.2;
+  }
+
+  // Common outputs
+  const peakLoad = totalLoad / 1000; // kW
+  let inverterSize = peakLoad * 1.25;
+  // Round to standard inverter sizes
+  const invStandards = [1, 1.5, 2, 3, 3.6, 4, 5, 5.5, 6, 8, 10, 12, 15, 20];
+  let inverterStd = invStandards.find(s => s >= inverterSize) || Math.ceil(inverterSize);
+
+  const panelCount = pvSize > 0 ? Math.ceil((pvSize * 1000) / state.panelWatt) : 0;
+  const roofArea = pvSize * 5.5;
+  const monthlyGen = pvSize * state.solarFactor;
+  const annualGen = monthlyGen * 12;
+
+  return {
+    totalLoad, dailyEnergy, pvSize, batterySize,
+    monthlyKwh, inverterStd, panelCount,
+    roofArea, monthlyGen, annualGen, peakLoad
+  };
+}
+
+// ========================================
+// UPDATE SUMMARY
+// ========================================
+function updateSummary() {
+  if (!state.systemType) {
+    document.getElementById('cta-system-label').textContent = 'Select system type above';
+    return;
+  }
+
+  const c = calculate();
+
+  const fmt = (n, d=1) => n > 0 ? n.toFixed(d) : '—';
+  const fmtLoad = (w) => w >= 1000 ? `${(w/1000).toFixed(1)}kW` : `${w}W`;
+
+  document.getElementById('sum-load').textContent = c.totalLoad > 0 ? fmtLoad(c.totalLoad) : '—';
+  document.getElementById('sum-monthly').textContent = c.monthlyKwh > 0 ? `${fmt(c.monthlyKwh,0)}` : '—';
+  document.getElementById('sum-pv').textContent = c.pvSize > 0 ? `${fmt(c.pvSize)}kW` : '—';
+  document.getElementById('sum-inverter').textContent = c.inverterStd > 0 ? `${c.inverterStd}kW` : '—';
+  document.getElementById('sum-battery').textContent = c.batterySize > 0 ? `${fmt(c.batterySize)}kWh` : '—';
+  document.getElementById('sum-panels').textContent = c.panelCount > 0 ? `${c.panelCount} × ${state.panelWatt}W` : '—';
+  document.getElementById('sum-roof').textContent = c.pvSize > 0 ? `${fmt(c.roofArea,0)} m²` : '—';
+  document.getElementById('sum-monthly-gen').textContent = c.monthlyGen > 0 ? `${fmt(c.monthlyGen,0)} kWh` : '—';
+  document.getElementById('sum-annual-gen').textContent = c.annualGen > 0 ? `${fmt(c.annualGen,0)} kWh` : '—';
+
+  // CTA pill
+  document.getElementById('cta-pv-val').textContent = c.pvSize > 0 ? fmt(c.pvSize) : '—';
+  const typeLabel = state.systemType === 'hybrid' ? 'Hybrid System' : 'Off-Grid System';
+  document.getElementById('cta-system-label').textContent = typeLabel;
+}
+
+// ========================================
+// REPORT MODAL
+// ========================================
+function openReport() {
+  if (!state.systemType) {
+    alert('Please select a system type first.');
+    return;
+  }
+
+  const c = calculate();
+  const name = document.getElementById('customer-name').value || 'Customer';
+  const location = document.getElementById('customer-location').value || 'Sri Lanka';
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+  const timeStr = now.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+  const typeLabel = state.systemType === 'hybrid' ? 'Hybrid System' : 'Off-Grid System';
+
+  const fmt = (n, d=1) => n > 0 ? n.toFixed(d) : '0';
+  const fmtLoad = (w) => w >= 1000 ? `${(w/1000).toFixed(1)} kW` : `${w} W`;
+
+  // Build appliance list for report
+  let applianceListHTML = '';
+  let applianceListText = [];
+  for (const [key, a] of Object.entries(state.appliances)) {
+    if (a.count > 0) {
+      applianceListHTML += `<tr><td>${a.icon} ${applianceNames[key]}</td><td>${a.count} × ${a.power}W</td></tr>`;
+      applianceListText.push(`${a.count}× ${applianceNames[key]} (${a.power}W)`);
+    }
+  }
+  if (!applianceListHTML) applianceListHTML = '<tr><td colspan="2" style="color:var(--text-3);font-style:italic;">None selected</td></tr>';
+
+  const monthlyKwhDisplay = state.systemType === 'hybrid'
+    ? `${fmt(c.monthlyKwh, 0)} kWh (bill input)`
+    : `${fmt(c.monthlyKwh, 0)} kWh (calculated)`;
+
+  document.getElementById('report-content').innerHTML = `
+    <div class="report-top-bar">
+      <div class="report-company">☀ SolarIQ — System Proposal</div>
+      <div class="report-headline">Solar PV System<br>Proposal</div>
+      <div class="report-meta-row">
+        <div class="report-meta-item"><strong>Client:</strong> ${name}</div>
+        <div class="report-meta-item"><strong>Location:</strong> ${location}</div>
+        <div class="report-meta-item"><strong>Type:</strong> ${typeLabel}</div>
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:rgba(255,255,255,0.4);">${dateStr} · ${timeStr}</div>
+    </div>
+    <div class="report-body">
+
+      <div class="report-section-title">System Performance</div>
+      <div class="report-kpi-row">
+        <div class="report-kpi">
+          <span class="report-kpi-val">${fmt(c.pvSize)} kWp</span>
+          <span class="report-kpi-label">PV Size</span>
+        </div>
+        <div class="report-kpi">
+          <span class="report-kpi-val">${fmt(c.monthlyGen, 0)}</span>
+          <span class="report-kpi-label">Monthly kWh</span>
+        </div>
+        <div class="report-kpi">
+          <span class="report-kpi-val">${fmt(c.annualGen, 0)}</span>
+          <span class="report-kpi-label">Annual kWh</span>
+        </div>
+      </div>
+
+      <div class="report-section-title">Recommended Components</div>
+      <table class="report-table">
+        <tr><td>Solar Panels</td><td>${c.panelCount} × ${state.panelWatt}W</td></tr>
+        <tr><td>Inverter Size</td><td>${c.inverterStd} kW</td></tr>
+        <tr><td>Battery Capacity</td><td>${fmt(c.batterySize)} kWh</td></tr>
+        <tr><td>Required Roof Area</td><td>${fmt(c.roofArea, 0)} m²</td></tr>
+      </table>
+
+      <div class="report-section-title">Customer Inputs</div>
+      <table class="report-table">
+        <tr><td>System Type</td><td>${typeLabel}</td></tr>
+        <tr><td>Monthly Consumption</td><td>${monthlyKwhDisplay}</td></tr>
+        <tr><td>Backup / Autonomy</td><td>${state.backupHours} hours</td></tr>
+        <tr><td>Solar Factor</td><td>${state.solarFactor} kWh/kW·month</td></tr>
+      </table>
+
+      <div class="report-section-title">Appliance Load</div>
+      <table class="report-table">
+        ${applianceListHTML}
+        <tr><td><strong>Total Load</strong></td><td><strong>${fmtLoad(c.totalLoad)}</strong></td></tr>
+      </table>
+
+      <div class="report-disclaimer">
+        ⚠ This is an estimated system for initial guidance only. Final system design requires a detailed site assessment, shading analysis, and technical audit by a qualified solar engineer.
+      </div>
+    </div>
+  `;
+
+  document.getElementById('report-modal').classList.add('visible');
+}
+
+function closeReport() {
+  document.getElementById('report-modal').classList.remove('visible');
+}
+
+// ========================================
+// PDF GENERATION
+// ========================================
+function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+  const c = calculate();
+  const name = document.getElementById('customer-name').value || 'Customer';
+  const location = document.getElementById('customer-location').value || 'Sri Lanka';
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  const timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const typeLabel = state.systemType === 'hybrid' ? 'Hybrid System' : 'Off-Grid System';
+  const fmt = (n, d = 1) => n > 0 ? n.toFixed(d) : '0';
+
+  const W = 210, pL = 18, pR = 18, cW = W - pL - pR;
+
+  // ---- HEADER BANNER ----
+  doc.setFillColor(26, 26, 24);
+  doc.roundedRect(0, 0, W, 52, 0, 0, 'F');
+
+  doc.setFillColor(245, 158, 11);
+  doc.roundedRect(pL, 10, 3, 32, 1.5, 1.5, 'F');
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(20);
+  doc.text('Solar PV System Proposal', pL + 8, 22);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(180, 180, 170);
+  doc.text(`${name}  ·  ${location}  ·  ${typeLabel}  ·  ${dateStr}  ${timeStr}`, pL + 8, 32);
+
+  doc.setFontSize(8);
+  doc.setTextColor(245, 158, 11);
+  doc.text('SolarIQ — Estimation Tool', pL + 8, 42);
+
+  // ---- KPI ROW ----
+  let y = 62;
+  const kpis = [
+    { label: 'PV Size', value: `${fmt(c.pvSize)} kWp` },
+    { label: 'Monthly Gen.', value: `${fmt(c.monthlyGen, 0)} kWh` },
+    { label: 'Annual Gen.', value: `${fmt(c.annualGen, 0)} kWh` }
+  ];
+  const kpiW = cW / 3 - 3;
+  kpis.forEach((k, i) => {
+    const x = pL + i * (kpiW + 4.5);
+    doc.setFillColor(248, 247, 244);
+    doc.roundedRect(x, y, kpiW, 22, 3, 3, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.setTextColor(217, 119, 6);
+    doc.text(k.value, x + kpiW / 2, y + 11, { align: 'center' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(120, 120, 110);
+    doc.text(k.label.toUpperCase(), x + kpiW / 2, y + 17, { align: 'center' });
+  });
+
+  y += 30;
+
+  // ---- SECTION HELPER ----
+  function sectionTitle(title, yPos) {
+    doc.setFillColor(245, 158, 11);
+    doc.rect(pL, yPos, cW, 0.5, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(120, 120, 110);
+    doc.text(title.toUpperCase(), pL, yPos - 2);
+    return yPos + 5;
+  }
+
+  function tableRow(col1, col2, yPos, isLast = false) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(60, 60, 55);
+    doc.text(col1, pL, yPos);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(26, 26, 24);
+    doc.text(col2, W - pR, yPos, { align: 'right' });
+    if (!isLast) {
+      doc.setDrawColor(230, 228, 220);
+      doc.setLineWidth(0.3);
+      doc.line(pL, yPos + 2.5, W - pR, yPos + 2.5);
+    }
+    return yPos + 9;
+  }
+
+  // ---- RECOMMENDED COMPONENTS ----
+  y = sectionTitle('Recommended Components', y);
+  y = tableRow('Solar Panels', `${c.panelCount} × ${state.panelWatt}W`, y);
+  y = tableRow('Inverter Size', `${c.inverterStd} kW`, y);
+  y = tableRow('Battery Capacity', `${fmt(c.batterySize)} kWh`, y);
+  y = tableRow('Required Roof Area', `${fmt(c.roofArea, 0)} m²`, y, true);
+
+  y += 8;
+
+  // ---- CUSTOMER INPUTS ----
+  y = sectionTitle('Customer Inputs', y);
+  const monthlyLabel = state.systemType === 'hybrid' ? `${fmt(c.monthlyKwh, 0)} kWh (bill)` : `${fmt(c.monthlyKwh, 0)} kWh (calculated)`;
+  y = tableRow('System Type', typeLabel, y);
+  y = tableRow('Monthly Consumption', monthlyLabel, y);
+  y = tableRow('Backup / Autonomy', `${state.backupHours} hours`, y);
+  y = tableRow('Solar Factor', `${state.solarFactor} kWh/kW·month`, y, true);
+
+  y += 8;
+
+  // ---- APPLIANCE LOAD ----
+  y = sectionTitle('Appliance Load', y);
+  let hasAppliances = false;
+  for (const [key, a] of Object.entries(state.appliances)) {
+    if (a.count > 0) {
+      y = tableRow(`${applianceNames[key]}`, `${a.count} × ${a.power}W`, y);
+      hasAppliances = true;
+    }
+  }
+  if (!hasAppliances) {
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(10);
+    doc.setTextColor(150, 150, 140);
+    doc.text('No appliances selected', pL, y);
+    y += 9;
+  }
+  y = tableRow('Total Load', c.totalLoad >= 1000 ? `${(c.totalLoad / 1000).toFixed(1)} kW` : `${c.totalLoad} W`, y, true);
+
+  y += 10;
+
+  // ---- DISCLAIMER ----
+  doc.setFillColor(255, 248, 231);
+  doc.roundedRect(pL, y, cW, 18, 3, 3, 'F');
+  doc.setDrawColor(253, 230, 138);
+  doc.setLineWidth(0.5);
+  doc.roundedRect(pL, y, cW, 18, 3, 3, 'S');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(180, 100, 10);
+  doc.text('DISCLAIMER', pL + 4, y + 6);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(140, 90, 10);
+  const disclaimer = 'This is an estimated system for initial guidance only. Final system design requires a detailed site assessment, shading analysis, and technical audit by a qualified solar engineer.';
+  const lines = doc.splitTextToSize(disclaimer, cW - 8);
+  doc.text(lines, pL + 4, y + 12);
+
+  // ---- FOOTER ----
+  doc.setFillColor(248, 247, 244);
+  doc.rect(0, 277, W, 20, 'F');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(150, 150, 140);
+  doc.text('SolarIQ — Solar PV Estimation Tool', pL, 286);
+  doc.text(`Generated: ${dateStr} ${timeStr}`, W - pR, 286, { align: 'right' });
+
+  const safeName = name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  doc.save(`SolarPV_Proposal_${safeName}_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}.pdf`);
+}
+
+// Close modal on outside click
+document.getElementById('report-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeReport();
+});
+</script>
+</body>
+</html>
